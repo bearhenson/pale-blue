@@ -76,6 +76,7 @@ final class SettingsPanel: NSVisualEffectView {
     private let videoBox = NSView()
     private let videoPoster = VideoPoster()
     private var videoView: WKWebView?
+    private var videoOverlay: VideoOverlay?
 
     init(scale: CGFloat, feed: Feed) {
         self.feed = feed
@@ -717,8 +718,10 @@ final class SettingsPanel: NSVisualEffectView {
     /// The official video (the Carl Sagan estate's YouTube channel), played in
     /// place by YouTube's own player in a web view. Nothing loads from YouTube
     /// until the poster is clicked. Zen sound and Spotify rest while it plays.
-    private func buildVideo(_ page: NSStackView) {
-        let w = 600 * s, h = (600 * s * 9 / 16).rounded()
+    /// The video and, under it, Full screen and Watch on YouTube: a column
+    /// that sits beside the story of the name, so all of it fits the panel.
+    private func buildVideo() -> NSView {
+        let w = 288 * s, h = (288 * s * 9 / 16).rounded()
         videoBox.wantsLayer = true
         videoBox.layer?.cornerRadius = 12
         videoBox.layer?.cornerCurve = .continuous
@@ -737,15 +740,15 @@ final class SettingsPanel: NSVisualEffectView {
         videoPoster.setAccessibilityLabel("Play Carl Sagan reading Pale Blue Dot, the official video, from YouTube")
         videoBox.addSubview(videoPoster)
 
-        let play = PillButton(symbol: "play.fill", size: 18 * s, accessibility: "Play")
+        let play = PillButton(symbol: "play.fill", size: 15 * s, accessibility: "Play")
         play.action = { [weak self] in self?.playVideo() }
         play.translatesAutoresizingMaskIntoConstraints = false
         videoPoster.addSubview(play)
         let title = NSTextField(labelWithString: "Hear Carl Sagan read it")
-        title.font = italicSerif(17)
+        title.font = italicSerif(14)
         title.textColor = NSColor(srgbRed: 0xEA / 255, green: 0xF3 / 255, blue: 0xFB / 255, alpha: 1)
-        let sub = NSTextField(labelWithString: "The official Pale Blue Dot video \u{00B7} plays from YouTube")
-        sub.font = .systemFont(ofSize: 11.5 * s)
+        let sub = NSTextField(labelWithString: "The official video \u{00B7} from YouTube")
+        sub.font = .systemFont(ofSize: 10.5 * s)
         sub.textColor = NSColor.white.withAlphaComponent(0.7)
         let caption = NSStackView(views: [title, sub])
         caption.orientation = .vertical
@@ -756,20 +759,57 @@ final class SettingsPanel: NSVisualEffectView {
         NSLayoutConstraint.activate([
             play.centerXAnchor.constraint(equalTo: videoPoster.centerXAnchor),
             play.centerYAnchor.constraint(equalTo: videoPoster.centerYAnchor),
-            caption.leadingAnchor.constraint(equalTo: videoPoster.leadingAnchor, constant: 16 * s),
-            caption.bottomAnchor.constraint(equalTo: videoPoster.bottomAnchor, constant: -12 * s),
+            caption.leadingAnchor.constraint(equalTo: videoPoster.leadingAnchor, constant: 12 * s),
+            caption.bottomAnchor.constraint(equalTo: videoPoster.bottomAnchor, constant: -9 * s),
         ])
-        page.addArrangedSubview(videoBox)
-        page.setCustomSpacing(6 * s, after: videoBox)
 
-        // In case the player ever fails: the video on YouTube, in the browser.
-        let link = NSButton(title: "Watch on YouTube \u{2197}", target: self, action: #selector(openVideoPage))
-        link.isBordered = false
-        link.font = .systemFont(ofSize: 11.5 * s)
-        link.contentTintColor = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
-        link.toolTip = Self.videoPage
-        page.addArrangedSubview(link)
-        page.setCustomSpacing(14 * s, after: link)
+        // Full screen: the player fills the slideshow's screen (Esc or the
+        // button in its corner brings it back). In case the player ever fails,
+        // Watch on YouTube opens it in the browser.
+        func textButton(_ title: String, _ action: Selector, tip: String) -> NSButton {
+            let b = NSButton(title: title, target: self, action: action)
+            b.isBordered = false
+            b.font = .systemFont(ofSize: 11.5 * s)
+            b.contentTintColor = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
+            b.toolTip = tip
+            return b
+        }
+        let big = textButton("\u{2922} Full screen", #selector(videoFullScreen), tip: "Watch it filling the screen; Esc comes back")
+        let youtube = textButton("Watch on YouTube \u{2197}", #selector(openVideoPage), tip: Self.videoPage)
+        let buttons = NSStackView(views: [big, youtube])
+        buttons.spacing = 14 * s
+        let column = NSStackView(views: [videoBox, buttons])
+        column.orientation = .vertical
+        column.alignment = .leading
+        column.spacing = 5 * s
+        return column
+    }
+
+    /// The player fills the window, over the slideshow and Settings.
+    @objc private func videoFullScreen() {
+        if videoView == nil { playVideo() }
+        guard let web = videoView, videoOverlay == nil, let content = window?.contentView else { return }
+        let overlay = VideoOverlay(frame: content.bounds, scale: s)
+        overlay.autoresizingMask = [.width, .height]
+        overlay.onClose = { [weak self] in self?.videoSmall() }
+        web.removeFromSuperview()
+        overlay.show(web)
+        content.addSubview(overlay)
+        videoOverlay = overlay
+        window?.makeFirstResponder(overlay)
+    }
+
+    /// Back from full screen into its place in About, still playing.
+    private func videoSmall() {
+        guard let overlay = videoOverlay else { return }
+        videoOverlay = nil
+        if let web = videoView {
+            web.removeFromSuperview()
+            web.frame = videoBox.bounds
+            videoBox.addSubview(web)
+        }
+        overlay.removeFromSuperview()
+        window?.makeFirstResponder(self)
     }
 
     @objc private func openVideoPage() {
@@ -807,6 +847,7 @@ final class SettingsPanel: NSVisualEffectView {
     /// Stops the video (Settings closed, or another tab chosen) and brings the
     /// Zen sound and Spotify back.
     private func stopVideo() {
+        videoSmall()
         guard let web = videoView else { return }
         web.pauseAllMediaPlayback(completionHandler: nil)
         web.removeFromSuperview()
@@ -833,16 +874,15 @@ final class SettingsPanel: NSVisualEffectView {
         page.addArrangedSubview(purpose)
         page.setCustomSpacing(18 * s, after: purpose)
 
-        page.addArrangedSubview(header("Why \u{201C}Pale Blue\u{201D}"))
+        // The story of the name beside the video, so the video fits in view.
         let story = paragraph("On 14 February 1990, at Carl Sagan\u{2019}s urging, Voyager 1 turned its camera back toward "
             + "home from about 6 billion kilometres (nearly 4 billion miles) away. Earth showed up as a speck less than "
-            + "a pixel across, caught in a band of sunlight. Sagan called it the pale blue dot.")
-        page.addArrangedSubview(story)
+            + "a pixel across, caught in a band of sunlight. Sagan called it the pale blue dot.", size: 12, width: 296)
 
         // Sagan's words, set off by a thin pale blue line, as on the website.
         let quote = paragraph("\u{201C}Look again at that dot. That\u{2019}s here. That\u{2019}s home. That\u{2019}s us.\u{201D}",
-                              font: italicSerif(16), width: 580)
-        let cite = paragraph("Carl Sagan, Pale Blue Dot (1994)", size: 11.5, color: .secondaryLabelColor, width: 580)
+                              font: italicSerif(14.5), width: 282)
+        let cite = paragraph("Carl Sagan, Pale Blue Dot (1994)", size: 11, color: .secondaryLabelColor, width: 282)
         let words = NSStackView(views: [quote, cite])
         words.orientation = .vertical
         words.alignment = .leading
@@ -855,8 +895,16 @@ final class SettingsPanel: NSVisualEffectView {
         quoteRow.spacing = 12 * s
         quoteRow.alignment = .top
         bar.heightAnchor.constraint(equalTo: words.heightAnchor).isActive = true
-        page.addArrangedSubview(quoteRow)
-        buildVideo(page)
+        let name = NSStackView(views: [header("Why \u{201C}Pale Blue\u{201D}"), story, quoteRow])
+        name.orientation = .vertical
+        name.alignment = .leading
+        name.spacing = 8 * s
+        let video = buildVideo()
+        let row = NSStackView(views: [video, name])
+        row.alignment = .top
+        row.spacing = 16 * s
+        page.addArrangedSubview(row)
+        page.setCustomSpacing(14 * s, after: row)
 
         let logo = paragraph("Our logo is that photograph: one pale blue dot in a sunbeam. "
             + "Every photo here is a closer look at that dot.")
@@ -1431,5 +1479,43 @@ final class VideoPoster: NSView {
         let dot = NSRect(x: bounds.width * 0.61, y: bounds.height * 0.5, width: 5, height: 5)
         NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1).setFill()
         NSBezierPath(ovalIn: dot).fill()
+    }
+}
+
+/// Carl Sagan's video filling the window: Esc or the button in the corner
+/// brings it back to its place in About (Esc here never ends the slideshow).
+final class VideoOverlay: NSView {
+    var onClose: (() -> Void)?
+    private let close: PillButton
+
+    init(frame: NSRect, scale s: CGFloat) {
+        close = PillButton(symbol: "arrow.down.right.and.arrow.up.left", size: 15 * s, accessibility: "Exit full screen")
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        close.toolTip = "Exit full screen (Esc)"
+        close.action = { [weak self] in self?.onClose?() }
+        close.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(close)
+        NSLayoutConstraint.activate([
+            close.topAnchor.constraint(equalTo: topAnchor, constant: 24 * s),
+            close.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24 * s),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Puts the player under the close button, filling the view.
+    func show(_ web: NSView) {
+        web.frame = bounds
+        web.autoresizingMask = [.width, .height]
+        addSubview(web, positioned: .below, relativeTo: close)
+    }
+
+    override var acceptsFirstResponder: Bool { true }
+    override func mouseDown(with event: NSEvent) {}
+    override func cancelOperation(_ sender: Any?) { onClose?() }
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 { onClose?() }   // Esc, also when the player has the keys
     }
 }
