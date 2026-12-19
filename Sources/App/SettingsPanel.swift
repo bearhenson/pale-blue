@@ -5,6 +5,7 @@
 // from the project's .env file.
 
 import AppKit
+import WebKit
 
 final class SettingsPanel: NSVisualEffectView {
     /// Set to true to show the Unsplash access key field again.
@@ -69,6 +70,12 @@ final class SettingsPanel: NSVisualEffectView {
     private let topicsSummary = NSTextField(labelWithString: "")
     private let topicsFold = NSStackView()
     private let hiddenNone = NSTextField(labelWithString: "Nothing hidden. Use 👎 on a photo you'd rather not see.")
+    /// About scrolls (it's reading, with a video), within the height of the other tabs.
+    private let aboutScroll = NSScrollView()
+    /// Carl Sagan's Pale Blue Dot video: the poster, then YouTube's player in its place.
+    private let videoBox = NSView()
+    private let videoPoster = VideoPoster()
+    private var videoView: WKWebView?
 
     init(scale: CGFloat, feed: Feed) {
         self.feed = feed
@@ -396,7 +403,34 @@ final class SettingsPanel: NSVisualEffectView {
         hiddenRow.alignment = .centerY
         favoritesPage.addArrangedSubview(hiddenRow)
 
-        buildAbout(aboutPage)
+        // About scrolls inside the panel: its own content, in a scroll view.
+        let aboutContent = NSStackView()
+        aboutContent.orientation = .vertical
+        aboutContent.alignment = .leading
+        aboutContent.spacing = 10 * s
+        aboutContent.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 8 * s, right: 0)
+        buildAbout(aboutContent)
+        let doc = FlippedView()
+        doc.translatesAutoresizingMaskIntoConstraints = false
+        aboutContent.translatesAutoresizingMaskIntoConstraints = false
+        doc.addSubview(aboutContent)
+        aboutScroll.contentView = FlippedClipView()   // starts at the top, scrolls down
+        aboutScroll.drawsBackground = false
+        aboutScroll.borderType = .noBorder
+        aboutScroll.hasVerticalScroller = true
+        aboutScroll.autohidesScrollers = true
+        aboutScroll.documentView = doc
+        NSLayoutConstraint.activate([
+            aboutContent.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
+            aboutContent.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
+            aboutContent.topAnchor.constraint(equalTo: doc.topAnchor),
+            aboutContent.bottomAnchor.constraint(equalTo: doc.bottomAnchor),
+            doc.leadingAnchor.constraint(equalTo: aboutScroll.contentView.leadingAnchor),
+            doc.topAnchor.constraint(equalTo: aboutScroll.contentView.topAnchor),
+            doc.widthAnchor.constraint(equalTo: aboutScroll.contentView.widthAnchor),
+            aboutScroll.widthAnchor.constraint(equalToConstant: 600 * s),
+        ])
+        aboutPage.addArrangedSubview(aboutScroll)
 
         // Your own category: any word, searched on Unsplash like the others.
         searchField.placeholderString = "Add your own: any word, such as lighthouses or foxes"
@@ -592,7 +626,8 @@ final class SettingsPanel: NSVisualEffectView {
 
         // One height for every tab (the tallest), so the panel doesn't jump
         // when switching; opening the categories may make it taller.
-        let tallest = pages.map(\.fittingSize.height).max() ?? 0
+        let tallest = pages.dropLast().map(\.fittingSize.height).max() ?? 0   // About scrolls instead
+        aboutScroll.heightAnchor.constraint(equalToConstant: tallest).isActive = true
         pagesBox.heightAnchor.constraint(greaterThanOrEqualToConstant: tallest).isActive = true
         setCategoriesOpen(Self.categoriesOpen)
         showTab(Self.lastTab)
@@ -675,6 +710,117 @@ final class SettingsPanel: NSVisualEffectView {
         ]))
     }
 
+    // MARK: Carl Sagan's Pale Blue Dot video
+
+    static let videoPage = "https://www.youtube.com/watch?v=GO5FwsblpT8"
+
+    /// The official video (the Carl Sagan estate's YouTube channel), played in
+    /// place by YouTube's own player in a web view. Nothing loads from YouTube
+    /// until the poster is clicked. Zen sound and Spotify rest while it plays.
+    private func buildVideo(_ page: NSStackView) {
+        let w = 600 * s, h = (600 * s * 9 / 16).rounded()
+        videoBox.wantsLayer = true
+        videoBox.layer?.cornerRadius = 12
+        videoBox.layer?.cornerCurve = .continuous
+        videoBox.layer?.masksToBounds = true
+        videoBox.layer?.borderWidth = 1
+        videoBox.layer?.borderColor = NSColor.white.withAlphaComponent(0.18).cgColor
+        videoBox.translatesAutoresizingMaskIntoConstraints = false
+        videoBox.widthAnchor.constraint(equalToConstant: w).isActive = true
+        videoBox.heightAnchor.constraint(equalToConstant: h).isActive = true
+
+        videoPoster.frame = NSRect(x: 0, y: 0, width: w, height: h)
+        videoPoster.autoresizingMask = [.width, .height]
+        videoPoster.action = { [weak self] in self?.playVideo() }
+        videoPoster.setAccessibilityElement(true)
+        videoPoster.setAccessibilityRole(.button)
+        videoPoster.setAccessibilityLabel("Play Carl Sagan reading Pale Blue Dot, the official video, from YouTube")
+        videoBox.addSubview(videoPoster)
+
+        let play = PillButton(symbol: "play.fill", size: 18 * s, accessibility: "Play")
+        play.action = { [weak self] in self?.playVideo() }
+        play.translatesAutoresizingMaskIntoConstraints = false
+        videoPoster.addSubview(play)
+        let title = NSTextField(labelWithString: "Hear Carl Sagan read it")
+        title.font = italicSerif(17)
+        title.textColor = NSColor(srgbRed: 0xEA / 255, green: 0xF3 / 255, blue: 0xFB / 255, alpha: 1)
+        let sub = NSTextField(labelWithString: "The official Pale Blue Dot video \u{00B7} plays from YouTube")
+        sub.font = .systemFont(ofSize: 11.5 * s)
+        sub.textColor = NSColor.white.withAlphaComponent(0.7)
+        let caption = NSStackView(views: [title, sub])
+        caption.orientation = .vertical
+        caption.alignment = .leading
+        caption.spacing = 2 * s
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        videoPoster.addSubview(caption)
+        NSLayoutConstraint.activate([
+            play.centerXAnchor.constraint(equalTo: videoPoster.centerXAnchor),
+            play.centerYAnchor.constraint(equalTo: videoPoster.centerYAnchor),
+            caption.leadingAnchor.constraint(equalTo: videoPoster.leadingAnchor, constant: 16 * s),
+            caption.bottomAnchor.constraint(equalTo: videoPoster.bottomAnchor, constant: -12 * s),
+        ])
+        page.addArrangedSubview(videoBox)
+        page.setCustomSpacing(6 * s, after: videoBox)
+
+        // In case the player ever fails: the video on YouTube, in the browser.
+        let link = NSButton(title: "Watch on YouTube \u{2197}", target: self, action: #selector(openVideoPage))
+        link.isBordered = false
+        link.font = .systemFont(ofSize: 11.5 * s)
+        link.contentTintColor = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
+        link.toolTip = Self.videoPage
+        page.addArrangedSubview(link)
+        page.setCustomSpacing(14 * s, after: link)
+    }
+
+    @objc private func openVideoPage() {
+        guard let url = URL(string: Self.videoPage) else { return }
+        stopVideo()
+        commit()
+        onOpen?(url)
+    }
+
+    private func playVideo() {
+        guard videoView == nil else { return }
+        let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []   // the click on the poster starts it
+        let web = WKWebView(frame: videoBox.bounds, configuration: config)
+        web.autoresizingMask = [.width, .height]
+        // YouTube's privacy-enhanced player. The page is given the website's
+        // address, as YouTube wants to know which site the player is on.
+        // No full-screen button: the slideshow already fills the screen.
+        let html = """
+            <!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden">
+            <iframe src="https://www.youtube-nocookie.com/embed/GO5FwsblpT8?autoplay=1&rel=0&playsinline=1&fs=0"
+              style="position:fixed;inset:0;width:100%;height:100%;border:0"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              referrerpolicy="strict-origin-when-cross-origin" title="Carl Sagan's Pale Blue Dot"></iframe>
+            </body></html>
+            """
+        web.loadHTMLString(html, baseURL: URL(string: "https://bearhenson.github.io/pale-blue-web/"))
+        videoPoster.isHidden = true
+        videoBox.addSubview(web)
+        videoView = web
+        ZenAudio.shared.resting = true
+        Spotify.shared.resting = true
+    }
+
+    /// Stops the video (Settings closed, or another tab chosen) and brings the
+    /// Zen sound and Spotify back.
+    private func stopVideo() {
+        guard let web = videoView else { return }
+        web.pauseAllMediaPlayback(completionHandler: nil)
+        web.removeFromSuperview()
+        videoView = nil
+        videoPoster.isHidden = false
+        ZenAudio.shared.resting = false
+        Spotify.shared.resting = false
+    }
+
+    override func viewWillMove(toSuperview newSuperview: NSView?) {
+        super.viewWillMove(toSuperview: newSuperview)
+        if newSuperview == nil { stopVideo() }
+    }
+
     private func buildAbout(_ page: NSStackView) {
         let paleBlue = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
 
@@ -710,6 +856,7 @@ final class SettingsPanel: NSVisualEffectView {
         quoteRow.alignment = .top
         bar.heightAnchor.constraint(equalTo: words.heightAnchor).isActive = true
         page.addArrangedSubview(quoteRow)
+        buildVideo(page)
 
         let logo = paragraph("Our logo is that photograph: one pale blue dot in a sunbeam. "
             + "Every photo here is a closer look at that dot.")
@@ -739,6 +886,7 @@ final class SettingsPanel: NSVisualEffectView {
         let i = pages.indices.contains(i) ? i : 0
         Self.lastTab = i
         tabControl.selectedSegment = i
+        if i != pages.count - 1 { stopVideo() }   // the video plays only on About
         for (n, page) in pages.enumerated() { page.isHidden = n != i }
     }
 
@@ -1249,5 +1397,39 @@ final class SettingsPanel: NSVisualEffectView {
             feed.reset()
             TopicStore.shared.refresh { _ in }
         }
+    }
+}
+
+/// The About tab's scrolling content starts at the top.
+private final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+private final class FlippedClipView: NSClipView {
+    override var isFlipped: Bool { true }
+}
+
+/// The video's poster, drawn like the logo: a pale blue dot in a sunbeam on
+/// deep space. A click plays the video.
+final class VideoPoster: NSView {
+    var action: (() -> Void)?
+
+    override func mouseDown(with event: NSEvent) {}
+    override func mouseUp(with event: NSEvent) {
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
+    }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func accessibilityPerformPress() -> Bool { action?(); return true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor(srgbRed: 0x0E / 255, green: 0x1A / 255, blue: 0x2B / 255, alpha: 1).setFill()
+        bounds.fill()
+        let sun = NSColor(srgbRed: 0xE8 / 255, green: 0xC9 / 255, blue: 0xA0 / 255, alpha: 1)
+        NSGradient(colorsAndLocations: (sun.withAlphaComponent(0), 0.38), (sun.withAlphaComponent(0.05), 0.44),
+                   (sun.withAlphaComponent(0.28), 0.5), (sun.withAlphaComponent(0.05), 0.56),
+                   (sun.withAlphaComponent(0), 0.62))?.draw(in: bounds, angle: -14)
+        let dot = NSRect(x: bounds.width * 0.61, y: bounds.height * 0.5, width: 5, height: 5)
+        NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1).setFill()
+        NSBezierPath(ovalIn: dot).fill()
     }
 }

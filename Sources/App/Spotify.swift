@@ -47,6 +47,8 @@ final class Spotify {
     /// until you change the music in Settings.
     private var leaveAlone = false
     private let queue = DispatchQueue(label: "local.natureframes.spotify")
+    /// Paused while something else plays, such as Carl Sagan's video in About.
+    var resting = false { didSet { if resting != oldValue { update() } } }
 
     private init() {
         let nc = NotificationCenter.default
@@ -67,7 +69,7 @@ final class Spotify {
     /// and none during the sleep hours.
     private var wanted: String? {
         let s = Settings.shared
-        guard s.spotifyOn, !Bedtime.shared.asleep else { return nil }
+        guard s.spotifyOn, !Bedtime.shared.asleep, !resting else { return nil }
         let uri = s.zenMode ? s.spotifyZenPlaylist : s.spotifyPlaylist
         return uri.isEmpty ? nil : uri
     }
