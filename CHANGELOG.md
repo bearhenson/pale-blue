@@ -5,11 +5,16 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 ## 2026-12-19
 
 ### Added
+- Dates in About and Credits follow your Mac's language and region settings, Credits link to everything they credit, right in the text, and the video's ▶ sits in the middle of its poster.
+- Credits have their own tab in Settings, to the right of About, and say Pale Blue was created by Scott Henson and Claude and is freely available.
+- Settings › About plays Carl Sagan reading Pale Blue Dot (the official video) right in place, small beside the story, with a Full screen button to see it bigger.
+- The Sagan video starts with captions off, and About's credits now name the sources of Carl Sagan's words, the video and the Pale Blue Dot photo, and credit NASA's picture sources (APOD, the NASA Image and Video Library and the EPIC Team).
 - Settings › Zen & Sound explains why Zen mode calms: which photos and sounds it picks and what the research says, with links to the full research.
 - An About tab in Settings: why Pale Blue exists, how the name comes from Carl Sagan's "pale blue dot", and links to his words and Voyager's photo, as on the website.
 - The date, time and weather can fade away a few seconds after each new photo (Settings › Screen › Fade the date, time and weather), so the photo fills the screen.
 
 ### Fixed
+- The ✕ (and the other round buttons and links) work on the first click, even when Pale Blue opened on its own after the Mac sat idle. Before, the first click only brought Pale Blue to the front.
 - The controls now fade away a few seconds after you stop using the mouse or keyboard, even when the pointer is left resting on ‹, › or Play after a click.
 
 ## 2026-12-18

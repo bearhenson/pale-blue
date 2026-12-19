@@ -159,6 +159,10 @@ final class PillButton: NSView {
     override func mouseEntered(with event: NSEvent) { setHover(true) }
     override func mouseExited(with event: NSEvent) { setHover(false) }
     override func cursorUpdate(with event: NSEvent) { NSCursor.pointingHand.set() }
+    // The first click works even when Pale Blue isn't the frontmost app (as
+    // when the idle helper opened it): without this, macOS spent that click
+    // bringing the app forward, so ✕ and the other buttons needed two.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseDown(with event: NSEvent) { setHover(true) }
     override func mouseUp(with event: NSEvent) {
         if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
@@ -240,6 +244,7 @@ final class TextLink: NSView {
     override func mouseEntered(with event: NSEvent) { setHover(true) }
     override func mouseExited(with event: NSEvent) { setHover(false) }
     override func cursorUpdate(with event: NSEvent) { NSCursor.pointingHand.set() }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseDown(with event: NSEvent) {}
     override func mouseUp(with event: NSEvent) {
         if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
@@ -252,6 +257,7 @@ final class WeatherCorner: NSStackView {
     var action: (() -> Void)?
     override func hitTest(_ point: NSPoint) -> NSView? { !isHidden && frame.contains(point) ? self : nil }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseDown(with event: NSEvent) {}
     override func mouseUp(with event: NSEvent) {
         if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }

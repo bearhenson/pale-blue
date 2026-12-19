@@ -5,6 +5,7 @@
 // from the project's .env file.
 
 import AppKit
+import WebKit
 
 final class SettingsPanel: NSVisualEffectView {
     /// Set to true to show the Unsplash access key field again.
@@ -59,16 +60,25 @@ final class SettingsPanel: NSVisualEffectView {
     private var editingTopics = false
     private let editTopicsButton = NSButton(title: "Edit list", target: nil, action: nil)
     private let soundOutsideZenCheck = NSButton(checkboxWithTitle: "Play it outside Zen mode too", target: nil, action: nil)
-    /// The five tabs and their pages: Photos, Zen & Sound, Screen, Favorites, About.
-    private let tabControl = NSSegmentedControl(labels: ["Photos", "Zen & Sound", "Screen", "Favorites", "About"],
+    /// The six tabs and their pages: Photos, Zen & Sound, Screen, Favorites, About, Credits.
+    private let tabControl = NSSegmentedControl(labels: ["Photos", "Zen & Sound", "Screen", "Favorites", "About", "Credits"],
                                                 trackingMode: .selectOne, target: nil, action: nil)
-    private let pages = (0..<5).map { _ in NSStackView() }
+    private let pages = (0..<6).map { _ in NSStackView() }
+    private static let aboutTab = 4
     private let pagesBox = NSStackView()
     /// Categories fold to one line that says what's chosen.
     private let foldButton = NSButton()
     private let topicsSummary = NSTextField(labelWithString: "")
     private let topicsFold = NSStackView()
     private let hiddenNone = NSTextField(labelWithString: "Nothing hidden. Use 👎 on a photo you'd rather not see.")
+    /// About and Credits scroll (they're reading), within the height of the other tabs.
+    private let aboutScroll = NSScrollView()
+    private let creditsScroll = NSScrollView()
+    /// Carl Sagan's Pale Blue Dot video: the poster, then YouTube's player in its place.
+    private let videoBox = NSView()
+    private let videoPoster = VideoPoster()
+    private var videoView: WKWebView?
+    private var videoOverlay: VideoOverlay?
 
     init(scale: CGFloat, feed: Feed) {
         self.feed = feed
@@ -147,7 +157,7 @@ final class SettingsPanel: NSVisualEffectView {
             page.alignment = .leading
             page.spacing = 10 * s
         }
-        let photosPage = pages[0], soundPage = pages[1], screenPage = pages[2], favoritesPage = pages[3], aboutPage = pages[4]
+        let photosPage = pages[0], soundPage = pages[1], screenPage = pages[2], favoritesPage = pages[3], aboutPage = pages[4], creditsPage = pages[5]
         pagesBox.orientation = .vertical
         pagesBox.alignment = .leading
         pages.forEach { pagesBox.addArrangedSubview($0) }
@@ -396,7 +406,9 @@ final class SettingsPanel: NSVisualEffectView {
         hiddenRow.alignment = .centerY
         favoritesPage.addArrangedSubview(hiddenRow)
 
-        buildAbout(aboutPage)
+        // About and Credits scroll inside the panel: their own content, in a scroll view.
+        aboutPage.addArrangedSubview(readingPage(aboutScroll, build: buildAbout))
+        creditsPage.addArrangedSubview(readingPage(creditsScroll, build: buildCredits))
 
         // Your own category: any word, searched on Unsplash like the others.
         searchField.placeholderString = "Add your own: any word, such as lighthouses or foxes"
@@ -592,11 +604,46 @@ final class SettingsPanel: NSVisualEffectView {
 
         // One height for every tab (the tallest), so the panel doesn't jump
         // when switching; opening the categories may make it taller.
-        let tallest = pages.map(\.fittingSize.height).max() ?? 0
+        let tallest = pages.prefix(Self.aboutTab).map(\.fittingSize.height).max() ?? 0   // About and Credits scroll
+        for scroll in [aboutScroll, creditsScroll] {
+            scroll.heightAnchor.constraint(equalToConstant: tallest).isActive = true
+        }
         pagesBox.heightAnchor.constraint(greaterThanOrEqualToConstant: tallest).isActive = true
         setCategoriesOpen(Self.categoriesOpen)
         showTab(Self.lastTab)
         updateTopicsSummary()
+    }
+
+    /// A page of reading (About, Credits): its content in a scroll view that
+    /// starts at the top, 600 points wide.
+    private func readingPage(_ scroll: NSScrollView, build: (NSStackView) -> Void) -> NSScrollView {
+        let content = NSStackView()
+        content.orientation = .vertical
+        content.alignment = .leading
+        content.spacing = 10 * s
+        content.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 8 * s, right: 0)
+        build(content)
+        let doc = FlippedView()
+        doc.translatesAutoresizingMaskIntoConstraints = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        doc.addSubview(content)
+        scroll.contentView = FlippedClipView()   // starts at the top, scrolls down
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.documentView = doc
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
+            content.topAnchor.constraint(equalTo: doc.topAnchor),
+            content.bottomAnchor.constraint(equalTo: doc.bottomAnchor),
+            doc.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            doc.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            doc.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+            scroll.widthAnchor.constraint(equalToConstant: 600 * s),
+        ])
+        return scroll
     }
 
     // MARK: About
@@ -675,6 +722,180 @@ final class SettingsPanel: NSVisualEffectView {
         ]))
     }
 
+    // MARK: Carl Sagan's Pale Blue Dot video
+
+    static let videoPage = "https://www.youtube.com/watch?v=GO5FwsblpT8"
+
+    /// The official video (the Carl Sagan estate's YouTube channel), played in
+    /// place by YouTube's own player in a web view. Nothing loads from YouTube
+    /// until the poster is clicked. Zen sound and Spotify rest while it plays.
+    /// The video and, under it, Full screen and Watch on YouTube: a column
+    /// that sits beside the story of the name, so all of it fits the panel.
+    private func buildVideo() -> NSView {
+        let w = 288 * s, h = (288 * s * 9 / 16).rounded()
+        videoBox.wantsLayer = true
+        videoBox.layer?.cornerRadius = 12
+        videoBox.layer?.cornerCurve = .continuous
+        videoBox.layer?.masksToBounds = true
+        videoBox.layer?.borderWidth = 1
+        videoBox.layer?.borderColor = NSColor.white.withAlphaComponent(0.18).cgColor
+        videoBox.translatesAutoresizingMaskIntoConstraints = false
+        videoBox.widthAnchor.constraint(equalToConstant: w).isActive = true
+        videoBox.heightAnchor.constraint(equalToConstant: h).isActive = true
+
+        // Pinned to the box with constraints: an autoresizing frame grew with
+        // the box from zero and put the ▶ in the poster's corner.
+        videoPoster.translatesAutoresizingMaskIntoConstraints = false
+        videoPoster.action = { [weak self] in self?.playVideo() }
+        videoPoster.setAccessibilityElement(true)
+        videoPoster.setAccessibilityRole(.button)
+        videoPoster.setAccessibilityLabel("Play Carl Sagan reading Pale Blue Dot, the official video, from YouTube")
+        videoBox.addSubview(videoPoster)
+        NSLayoutConstraint.activate([
+            videoPoster.leadingAnchor.constraint(equalTo: videoBox.leadingAnchor),
+            videoPoster.trailingAnchor.constraint(equalTo: videoBox.trailingAnchor),
+            videoPoster.topAnchor.constraint(equalTo: videoBox.topAnchor),
+            videoPoster.bottomAnchor.constraint(equalTo: videoBox.bottomAnchor),
+        ])
+
+        let play = PillButton(symbol: "play.fill", size: 15 * s, accessibility: "Play")
+        play.action = { [weak self] in self?.playVideo() }
+        play.translatesAutoresizingMaskIntoConstraints = false
+        videoPoster.addSubview(play)
+        let title = NSTextField(labelWithString: "Hear Carl Sagan read it")
+        title.font = italicSerif(14)
+        title.textColor = NSColor(srgbRed: 0xEA / 255, green: 0xF3 / 255, blue: 0xFB / 255, alpha: 1)
+        let sub = NSTextField(labelWithString: "The official video \u{00B7} from YouTube")
+        sub.font = .systemFont(ofSize: 10.5 * s)
+        sub.textColor = NSColor.white.withAlphaComponent(0.7)
+        let caption = NSStackView(views: [title, sub])
+        caption.orientation = .vertical
+        caption.alignment = .leading
+        caption.spacing = 2 * s
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        videoPoster.addSubview(caption)
+        NSLayoutConstraint.activate([
+            play.centerXAnchor.constraint(equalTo: videoPoster.centerXAnchor),
+            play.centerYAnchor.constraint(equalTo: videoPoster.centerYAnchor),
+            caption.leadingAnchor.constraint(equalTo: videoPoster.leadingAnchor, constant: 12 * s),
+            caption.bottomAnchor.constraint(equalTo: videoPoster.bottomAnchor, constant: -9 * s),
+        ])
+
+        // Full screen: the player fills the slideshow's screen (Esc or the
+        // button in its corner brings it back). In case the player ever fails,
+        // Watch on YouTube opens it in the browser.
+        func textButton(_ title: String, _ action: Selector, tip: String) -> NSButton {
+            let b = NSButton(title: title, target: self, action: action)
+            b.isBordered = false
+            b.font = .systemFont(ofSize: 11.5 * s)
+            b.contentTintColor = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
+            b.toolTip = tip
+            return b
+        }
+        let big = textButton("\u{2922} Full screen", #selector(videoFullScreen), tip: "Watch it filling the screen; Esc comes back")
+        let youtube = textButton("Watch on YouTube \u{2197}", #selector(openVideoPage), tip: Self.videoPage)
+        let buttons = NSStackView(views: [big, youtube])
+        buttons.spacing = 14 * s
+        let column = NSStackView(views: [videoBox, buttons])
+        column.orientation = .vertical
+        column.alignment = .leading
+        column.spacing = 5 * s
+        return column
+    }
+
+    /// The player fills the window, over the slideshow and Settings.
+    @objc private func videoFullScreen() {
+        if videoView == nil { playVideo() }
+        guard let web = videoView, videoOverlay == nil, let content = window?.contentView else { return }
+        let overlay = VideoOverlay(frame: content.bounds, scale: s)
+        overlay.autoresizingMask = [.width, .height]
+        overlay.onClose = { [weak self] in self?.videoSmall() }
+        web.removeFromSuperview()
+        overlay.show(web)
+        content.addSubview(overlay)
+        videoOverlay = overlay
+        window?.makeFirstResponder(overlay)
+    }
+
+    /// Back from full screen into its place in About, still playing.
+    private func videoSmall() {
+        guard let overlay = videoOverlay else { return }
+        videoOverlay = nil
+        if let web = videoView {
+            web.removeFromSuperview()
+            web.frame = videoBox.bounds
+            videoBox.addSubview(web)
+        }
+        overlay.removeFromSuperview()
+        window?.makeFirstResponder(self)
+    }
+
+    @objc private func openVideoPage() {
+        guard let url = URL(string: Self.videoPage) else { return }
+        stopVideo()
+        commit()
+        onOpen?(url)
+    }
+
+    private func playVideo() {
+        guard videoView == nil else { return }
+        let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []   // the click on the poster starts it
+        let web = WKWebView(frame: videoBox.bounds, configuration: config)
+        web.autoresizingMask = [.width, .height]
+        // YouTube's privacy-enhanced player. The page is given the website's
+        // address, as YouTube wants to know which site the player is on.
+        // No YouTube full-screen button: Pale Blue's own Full screen does it.
+        // Captions start off: cc_load_policy=3 asks for that, and once the
+        // player says it's playing, the script unloads its captions (once,
+        // so the CC button still turns them on), as the website does.
+        let html = """
+            <!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden">
+            <iframe id="v" src="https://www.youtube-nocookie.com/embed/GO5FwsblpT8?autoplay=1&rel=0&playsinline=1&fs=0&cc_load_policy=3&enablejsapi=1&origin=https%3A%2F%2Fbearhenson.github.io"
+              style="position:fixed;inset:0;width:100%;height:100%;border:0"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              referrerpolicy="strict-origin-when-cross-origin" title="Carl Sagan's Pale Blue Dot"></iframe>
+            <script>
+            const f = document.getElementById("v"); let done = false;
+            f.onload = () => f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "sagan" }), "*");
+            addEventListener("message", (e) => {
+              if (e.source !== f.contentWindow || typeof e.data !== "string" || done) return;
+              let m; try { m = JSON.parse(e.data); } catch { return; }
+              const state = m.event === "onStateChange" ? m.info : (m.info && m.info.playerState);
+              if (state !== 1) return;
+              done = true;
+              const off = () => f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "unloadModule", args: ["captions"] }), "*");
+              off(); setTimeout(off, 1000);
+            });
+            </script>
+            </body></html>
+            """
+        web.loadHTMLString(html, baseURL: URL(string: "https://bearhenson.github.io/pale-blue-web/"))
+        videoPoster.isHidden = true
+        videoBox.addSubview(web)
+        videoView = web
+        ZenAudio.shared.resting = true
+        Spotify.shared.resting = true
+    }
+
+    /// Stops the video (Settings closed, or another tab chosen) and brings the
+    /// Zen sound and Spotify back.
+    private func stopVideo() {
+        videoSmall()
+        guard let web = videoView else { return }
+        web.pauseAllMediaPlayback(completionHandler: nil)
+        web.removeFromSuperview()
+        videoView = nil
+        videoPoster.isHidden = false
+        ZenAudio.shared.resting = false
+        Spotify.shared.resting = false
+    }
+
+    override func viewWillMove(toSuperview newSuperview: NSView?) {
+        super.viewWillMove(toSuperview: newSuperview)
+        if newSuperview == nil { stopVideo() }
+    }
+
     private func buildAbout(_ page: NSStackView) {
         let paleBlue = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
 
@@ -687,16 +908,15 @@ final class SettingsPanel: NSVisualEffectView {
         page.addArrangedSubview(purpose)
         page.setCustomSpacing(18 * s, after: purpose)
 
-        page.addArrangedSubview(header("Why \u{201C}Pale Blue\u{201D}"))
-        let story = paragraph("On 14 February 1990, at Carl Sagan\u{2019}s urging, Voyager 1 turned its camera back toward "
+        // The story of the name beside the video, so the video fits in view.
+        let story = paragraph("On \(Self.voyagerDay), at Carl Sagan\u{2019}s urging, Voyager 1 turned its camera back toward "
             + "home from about 6 billion kilometres (nearly 4 billion miles) away. Earth showed up as a speck less than "
-            + "a pixel across, caught in a band of sunlight. Sagan called it the pale blue dot.")
-        page.addArrangedSubview(story)
+            + "a pixel across, caught in a band of sunlight. Sagan called it the pale blue dot.", size: 12, width: 296)
 
         // Sagan's words, set off by a thin pale blue line, as on the website.
         let quote = paragraph("\u{201C}Look again at that dot. That\u{2019}s here. That\u{2019}s home. That\u{2019}s us.\u{201D}",
-                              font: italicSerif(16), width: 580)
-        let cite = paragraph("Carl Sagan, Pale Blue Dot (1994)", size: 11.5, color: .secondaryLabelColor, width: 580)
+                              font: italicSerif(14.5), width: 282)
+        let cite = paragraph("Carl Sagan, Pale Blue Dot (1994)", size: 11, color: .secondaryLabelColor, width: 282)
         let words = NSStackView(views: [quote, cite])
         words.orientation = .vertical
         words.alignment = .leading
@@ -709,7 +929,16 @@ final class SettingsPanel: NSVisualEffectView {
         quoteRow.spacing = 12 * s
         quoteRow.alignment = .top
         bar.heightAnchor.constraint(equalTo: words.heightAnchor).isActive = true
-        page.addArrangedSubview(quoteRow)
+        let name = NSStackView(views: [header("Why \u{201C}Pale Blue\u{201D}"), story, quoteRow])
+        name.orientation = .vertical
+        name.alignment = .leading
+        name.spacing = 8 * s
+        let video = buildVideo()
+        let row = NSStackView(views: [video, name])
+        row.alignment = .top
+        row.spacing = 16 * s
+        page.addArrangedSubview(row)
+        page.setCustomSpacing(14 * s, after: row)
 
         let logo = paragraph("Our logo is that photograph: one pale blue dot in a sunbeam. "
             + "Every photo here is a closer look at that dot.")
@@ -720,11 +949,117 @@ final class SettingsPanel: NSVisualEffectView {
             ("See Voyager\u{2019}s photo at NASA", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
         ])
         page.addArrangedSubview(linkRow)
-        page.setCustomSpacing(18 * s, after: linkRow)
+    }
 
-        page.addArrangedSubview(header("Credits"))
-        page.addArrangedSubview(paragraph("Photos from Unsplash and NASA. Weather by Open-Meteo.com. Maps by Apple. "
-            + "Best-guess locations by Claude, only when you ask.", size: 11.5, color: .secondaryLabelColor))
+    // MARK: Credits
+
+    /// The Credits tab: who made Pale Blue, and where its photos, words, video,
+    /// weather and maps come from. The same words as the website's Credits tab.
+    private func buildCredits(_ page: NSStackView) {
+        let paleBlue = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
+        let tagline = paragraph("Made with care, free for everyone.", font: italicSerif(18), color: paleBlue)
+        page.addArrangedSubview(tagline)
+        page.setCustomSpacing(8 * s, after: tagline)
+        // Each credited name links to it, in the text (as on the website).
+        // A part is plain text, or (text, address) for a link.
+        page.addArrangedSubview(linked([
+            "Pale Blue was created by Scott Henson and ", ("Claude", "https://www.anthropic.com/claude"),
+            ", an AI by ", ("Anthropic", "https://www.anthropic.com/"),
+            ". It\u{2019}s made freely available, for anyone to enjoy.",
+        ], size: 12.5))
+
+        section(page, "Photos", [
+            ["From ", ("Unsplash", "https://unsplash.com/?utm_source=nature_frames&utm_medium=referral"),
+             " and its photographers. Each photo names who took it and links to them."],
+            ["The NASA pictures are NASA\u{2019}s own: the ", ("Astronomy Picture of the Day", "https://apod.nasa.gov/"),
+             ", the ", ("NASA Image and Video Library", "https://images.nasa.gov/"),
+             ", and the whole Earth from the NASA EPIC Team\u{2019}s camera on NOAA\u{2019}s DSCOVR satellite (",
+             ("EPIC", "https://epic.gsfc.nasa.gov/"), "). Each is credited on screen as ",
+             ("NASA asks", "https://www.nasa.gov/nasa-brand-center/images-and-media/"),
+             ", and APOD pictures owned by others name their owner. NASA doesn\u{2019}t endorse Pale Blue."],
+        ])
+
+        section(page, "Carl Sagan", [
+            ["His words are from ",
+             ("\u{201C}Pale Blue Dot: A Vision of the Human Future in Space\u{201D}",
+              "https://www.penguinrandomhouse.com/books/159735/pale-blue-dot-by-carl-sagan/9780345376596/"),
+             " (Random House, 1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by Democritus Properties, LLC. The video, ", ("\u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D}", Self.videoPage),
+             " is the official one from the Carl Sagan estate\u{2019}s ",
+             ("YouTube channel", "https://www.youtube.com/@carlsagandotcom"), ", played by YouTube. The ",
+             ("Pale Blue Dot photo", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
+             ", taken by Voyager 1 on \(Self.voyagerDay): NASA/JPL."],
+        ])
+
+        section(page, "Also", [
+            ["Weather by ", ("Open-Meteo.com", "https://open-meteo.com/"),
+             ". Maps by Apple. Best-guess locations by Claude, only when you ask. Zen mode\u{2019}s sounds are made on your Mac, with no recordings by anyone else (",
+             ("how", "https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md"),
+             "). Spotify plays in your own Spotify app, from your own account."],
+        ])
+    }
+
+    /// A part of a linked paragraph: plain text, or (text, address) for a link.
+    private typealias Part = Any
+
+    /// One part of Credits: a heading, then its paragraphs.
+    private func section(_ page: NSStackView, _ title: String, _ paragraphs: [[Part]]) {
+        if let last = page.arrangedSubviews.last { page.setCustomSpacing(18 * s, after: last) }
+        page.addArrangedSubview(header(title))
+        for p in paragraphs { page.addArrangedSubview(linked(p)) }
+    }
+
+    /// A paragraph with links in the text, 600 points wide. A click on a link
+    /// goes through `onOpen`, like About's links (the browser opens and the
+    /// slideshow ends); see `textView(_:clickedOnLink:at:)`.
+    private func linked(_ parts: [Part], size: CGFloat = 12) -> NSView {
+        let font = NSFont.systemFont(ofSize: size * s)
+        let text = NSMutableAttributedString()
+        for part in parts {
+            if let pair = part as? (String, String) {
+                let (t, address) = pair
+                var a: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
+                if let url = URL(string: address) { a[.link] = url; a[.toolTip] = address }
+                text.append(NSAttributedString(string: t, attributes: a))
+            } else if let t = part as? String {
+                text.append(NSAttributedString(string: t, attributes: [.font: font, .foregroundColor: NSColor.white]))
+            }
+        }
+        let width = 600 * s
+        let tv = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: 20))
+        tv.isEditable = false
+        tv.isSelectable = true
+        tv.drawsBackground = false
+        tv.textContainerInset = .zero
+        tv.textContainer?.lineFragmentPadding = 0
+        tv.textContainer?.containerSize = NSSize(width: width, height: .greatestFiniteMagnitude)
+        tv.linkTextAttributes = [
+            .foregroundColor: NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1),
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+            .cursor: NSCursor.pointingHand,
+        ]
+        tv.textStorage?.setAttributedString(text)
+        tv.delegate = self
+        var height: CGFloat = 20
+        if let lm = tv.layoutManager, let tc = tv.textContainer {
+            lm.ensureLayout(for: tc)
+            height = ceil(lm.usedRect(for: tc).height)
+        }
+        tv.translatesAutoresizingMaskIntoConstraints = false
+        tv.widthAnchor.constraint(equalToConstant: width).isActive = true
+        tv.heightAnchor.constraint(equalToConstant: height).isActive = true
+        return tv
+    }
+
+    /// 14 February 1990, when Voyager 1 took the Pale Blue Dot photo, written
+    /// the way this Mac's language and region settings ask for.
+    static var voyagerDay: String {
+        let day = DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: TimeZone(identifier: "UTC"),
+                                 year: 1990, month: 2, day: 14, hour: 12).date ?? Date()
+        let f = DateFormatter()
+        f.dateStyle = .long
+        f.timeStyle = .none
+        f.timeZone = TimeZone(identifier: "UTC")
+        return f.string(from: day)
     }
 
     // MARK: Tabs and the folded categories
@@ -739,6 +1074,7 @@ final class SettingsPanel: NSVisualEffectView {
         let i = pages.indices.contains(i) ? i : 0
         Self.lastTab = i
         tabControl.selectedSegment = i
+        if i != Self.aboutTab { stopVideo() }   // the video plays only on About
         for (n, page) in pages.enumerated() { page.isHidden = n != i }
     }
 
@@ -1249,5 +1585,89 @@ final class SettingsPanel: NSVisualEffectView {
             feed.reset()
             TopicStore.shared.refresh { _ in }
         }
+    }
+}
+
+/// The About tab's scrolling content starts at the top.
+private final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+private final class FlippedClipView: NSClipView {
+    override var isFlipped: Bool { true }
+}
+
+/// The video's poster, drawn like the logo: a pale blue dot in a sunbeam on
+/// deep space. A click plays the video.
+final class VideoPoster: NSView {
+    var action: (() -> Void)?
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {}
+    override func mouseUp(with event: NSEvent) {
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
+    }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func accessibilityPerformPress() -> Bool { action?(); return true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor(srgbRed: 0x0E / 255, green: 0x1A / 255, blue: 0x2B / 255, alpha: 1).setFill()
+        bounds.fill()
+        let sun = NSColor(srgbRed: 0xE8 / 255, green: 0xC9 / 255, blue: 0xA0 / 255, alpha: 1)
+        NSGradient(colorsAndLocations: (sun.withAlphaComponent(0), 0.38), (sun.withAlphaComponent(0.05), 0.44),
+                   (sun.withAlphaComponent(0.28), 0.5), (sun.withAlphaComponent(0.05), 0.56),
+                   (sun.withAlphaComponent(0), 0.62))?.draw(in: bounds, angle: -14)
+        let dot = NSRect(x: bounds.width * 0.61, y: bounds.height * 0.5, width: 5, height: 5)
+        NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1).setFill()
+        NSBezierPath(ovalIn: dot).fill()
+    }
+}
+
+/// Carl Sagan's video filling the window: Esc or the button in the corner
+/// brings it back to its place in About (Esc here never ends the slideshow).
+final class VideoOverlay: NSView {
+    var onClose: (() -> Void)?
+    private let close: PillButton
+
+    init(frame: NSRect, scale s: CGFloat) {
+        close = PillButton(symbol: "arrow.down.right.and.arrow.up.left", size: 15 * s, accessibility: "Exit full screen")
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        close.toolTip = "Exit full screen (Esc)"
+        close.action = { [weak self] in self?.onClose?() }
+        close.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(close)
+        NSLayoutConstraint.activate([
+            close.topAnchor.constraint(equalTo: topAnchor, constant: 24 * s),
+            close.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24 * s),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Puts the player under the close button, filling the view.
+    func show(_ web: NSView) {
+        web.frame = bounds
+        web.autoresizingMask = [.width, .height]
+        addSubview(web, positioned: .below, relativeTo: close)
+    }
+
+    override var acceptsFirstResponder: Bool { true }
+    override func mouseDown(with event: NSEvent) {}
+    override func cancelOperation(_ sender: Any?) { onClose?() }
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 { onClose?() }   // Esc, also when the player has the keys
+    }
+}
+
+/// Credits' links open through `onOpen`, like the other links in Settings.
+extension SettingsPanel: NSTextViewDelegate {
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let url = (link as? URL) ?? (link as? String).flatMap({ URL(string: $0) }) else { return false }
+        commit()
+        onOpen?(url)
+        return true
     }
 }
