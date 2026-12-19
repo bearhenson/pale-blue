@@ -936,6 +936,11 @@ final class SettingsPanel: NSVisualEffectView {
         page.addArrangedSubview(header("Credits"))
         page.addArrangedSubview(paragraph("Photos from Unsplash and NASA. Weather by Open-Meteo.com. Maps by Apple. "
             + "Best-guess locations by Claude, only when you ask.", size: 11.5, color: .secondaryLabelColor))
+        page.addArrangedSubview(paragraph("The NASA pictures are NASA\u{2019}s own: the Astronomy Picture of the Day "
+            + "(apod.nasa.gov), the NASA Image and Video Library (images.nasa.gov), and the whole Earth from the NASA "
+            + "EPIC Team\u{2019}s camera on NOAA\u{2019}s DSCOVR satellite (epic.gsfc.nasa.gov). Each is credited on screen "
+            + "as NASA asks, and APOD pictures owned by others name their owner. NASA doesn\u{2019}t endorse Pale Blue.",
+            size: 11.5, color: .secondaryLabelColor))
         page.addArrangedSubview(paragraph("Carl Sagan\u{2019}s words are from \u{201C}Pale Blue Dot: A Vision of the "
             + "Human Future in Space\u{201D} (Random House, 1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by "
             + "Democritus Properties, LLC. The video, \u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D} is the official one "
