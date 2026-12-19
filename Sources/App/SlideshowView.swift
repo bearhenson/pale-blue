@@ -554,6 +554,8 @@ final class SlideshowView: NSView {
     private let credit: CreditView
     private let chrome = NSStackView()
     private let gear: PillButton
+    /// ? : How to use Pale Blue (HowToPanel), beside the gear.
+    private let helpButton: PillButton
     private let saveButton: PillButton
     private let heartButton: PillButton
     /// Pause / Play, for those who don't know about the Space bar.
@@ -607,6 +609,7 @@ final class SlideshowView: NSView {
     private var driftStarted: CFTimeInterval = 0
     private var driftLength: CFTimeInterval = 0
     private var settingsPanel: SettingsPanel?
+    private var howToPanel: HowToPanel?
     /// The view size the photo layers were last sized for (a panning photo
     /// is wider than the screen, so layout leaves it alone otherwise).
     private var laidOutSize = CGSize.zero
@@ -658,6 +661,7 @@ final class SlideshowView: NSView {
         s = max(0.35, min(frame.height / 1000, 2))
         credit = CreditView(frame: NSRect(origin: .zero, size: frame.size))
         gear = PillButton(symbol: "gearshape", size: 14 * s, accessibility: "Settings")
+        helpButton = PillButton(symbol: "questionmark", size: 14 * s, accessibility: "How to use Pale Blue")
         saveButton = PillButton(symbol: "arrow.down.to.line", size: 14 * s,
                                 accessibility: "Save this photo to Downloads")
         heartButton = PillButton(symbol: "heart", size: 14 * s, accessibility: "Add to Favorites")
@@ -713,7 +717,7 @@ final class SlideshowView: NSView {
                 label.bottomAnchor.constraint(equalTo: p.bottomAnchor, constant: -6 * s),
             ])
         }
-        let hint = Style.label(Style.text("Press Esc to exit   ·   ← → previous / next   ·   Space pause   ·   double-click ♥ favorite",
+        let hint = Style.label(Style.text("Press Esc to exit   ·   ← → previous / next   ·   Space pause   ·   double-click ♥ favorite   ·   ? how to",
                                           font: .systemFont(ofSize: 12 * s, weight: .regular), alpha: 0.85))
         let hintPill = NSView()
         pill(hint, into: hintPill)
@@ -721,6 +725,8 @@ final class SlideshowView: NSView {
         saveNotePill.alphaValue = 0
         gear.action = { [weak self] in self?.toggleSettings() }
         gear.toolTip = "Settings"
+        helpButton.action = { [weak self] in self?.toggleHowTo() }
+        helpButton.toolTip = "How to use Pale Blue (?)"
         saveButton.action = { [weak self] in self?.saveCurrent() }
         saveButton.toolTip = "Save this photo to Downloads"
         heartButton.action = { [weak self] in self?.toggleFavorite() }
@@ -728,7 +734,7 @@ final class SlideshowView: NSView {
         pauseButton.action = { [weak self] in self?.togglePause(); self?.activateControls() }
         pauseButton.toolTip = "Pause (Space)"
 
-        let topRow = NSStackView(views: [hintPill, gear])
+        let topRow = NSStackView(views: [hintPill, helpButton, gear])
         topRow.spacing = 12 * s
         topRow.alignment = .centerY
         let saveRow = NSStackView(views: [saveNotePill, saveButton])
@@ -941,6 +947,13 @@ final class SlideshowView: NSView {
         updateClock()
         if Bedtime.shared.asleep { flashSleepNote() } else { advance() }
         flashHint()
+        // The first launch: How to use Pale Blue, on the main display, once.
+        if !UserDefaults.standard.bool(forKey: HowToPanel.shownKey) && window?.screen == NSScreen.screens.first {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self, self.howToPanel == nil, self.settingsPanel == nil, !Bedtime.shared.asleep else { return }
+                self.toggleHowTo()
+            }
+        }
         // NF_TEST_SAVE=1 shows the controls and presses Save on the first photo (for testing).
         if ProcessInfo.processInfo.environment["NF_TEST_SAVE"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.saveCurrent() }
@@ -1404,7 +1417,7 @@ final class SlideshowView: NSView {
         // Stay up only while Settings is open or a photo is being saved.
         // Otherwise everything fades the same way once the mouse and keys
         // rest, even with the pointer still over a button or link.
-        if !force && (settingsPanel != nil || saving) {
+        if !force && (settingsPanel != nil || howToPanel != nil || saving) {
             scheduleControlsHide(after: 1)
             return
         }
@@ -1493,6 +1506,7 @@ final class SlideshowView: NSView {
         advanceTimer?.invalidate()
         advanceTimer = nil
         if settingsPanel != nil { toggleSettings() }
+        if howToPanel != nil { toggleHowTo() }
         deactivateControls(force: true, duration: min(seconds, 1.6))
         clockTimer?.invalidate()
         clockLabel.isHidden = true
@@ -1812,6 +1826,33 @@ final class SlideshowView: NSView {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: w)
     }
 
+    /// How to use Pale Blue: opens or closes the guide (closing Settings first).
+    private func toggleHowTo() {
+        if let panel = howToPanel {
+            panel.removeFromSuperview()
+            howToPanel = nil
+            UserDefaults.standard.set(true, forKey: HowToPanel.shownKey)
+            window?.makeFirstResponder(self)
+            scheduleControlsHide(after: creditSeconds)
+            return
+        }
+        if settingsPanel != nil { toggleSettings() }
+        let panel = HowToPanel(scale: s)
+        panel.onClose = { [weak self] in self?.toggleHowTo() }
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        panel.alphaValue = 0
+        addSubview(panel)
+        NSLayoutConstraint.activate([
+            panel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            panel.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        howToPanel = panel
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.3
+            panel.animator().alphaValue = 1
+        }
+    }
+
     private func toggleSettings() {
         if let panel = settingsPanel {
             panel.commit()
@@ -1821,6 +1862,7 @@ final class SlideshowView: NSView {
             scheduleControlsHide(after: creditSeconds)
             return
         }
+        if howToPanel != nil { toggleHowTo() }
         var panel = SettingsPanel(scale: s, feed: feed)
         // Smaller on a short display, so all of it fits.
         let tall = panel.fittingSize.height
@@ -1874,6 +1916,7 @@ final class SlideshowView: NSView {
     override func mouseDown(with event: NSEvent) {
         if Bedtime.shared.asleep { return flashSleepNote() }
         if settingsPanel != nil { toggleSettings(); return }
+        if howToPanel != nil { toggleHowTo(); return }
         singleClickWork?.cancel()
         if event.clickCount == 2 { favoriteByDoubleClick(); return }
         guard controlsActive else {
@@ -1892,7 +1935,7 @@ final class SlideshowView: NSView {
         DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: w)
     }
 
-    private enum Key { static let esc: UInt16 = 53, left: UInt16 = 123, right: UInt16 = 124, space: UInt16 = 49 }
+    private enum Key { static let esc: UInt16 = 53, left: UInt16 = 123, right: UInt16 = 124, space: UInt16 = 49, ret: UInt16 = 36 }
 
     override func keyDown(with event: NSEvent) {
         if Bedtime.shared.asleep {
@@ -1907,13 +1950,20 @@ final class SlideshowView: NSView {
             if event.keyCode == Key.esc { toggleSettings() }
             return
         }
+        if howToPanel != nil {
+            // Esc, Return or ? close the guide (Esc doesn't close Pale Blue here).
+            if event.keyCode == Key.esc || event.keyCode == Key.ret || event.characters == "?" { toggleHowTo() }
+            return
+        }
         switch event.keyCode {
         case Key.esc: onDismiss?()
         case Key.left: goBack()
         case Key.right: advance()
         case Key.space: togglePause()
         default:
-            if event.charactersIgnoringModifiers?.lowercased() == "l" { toggleFavorite() } else { activateControls() }
+            if event.charactersIgnoringModifiers?.lowercased() == "l" { toggleFavorite() }
+            else if event.characters == "?" { toggleHowTo() }
+            else { activateControls() }
         }
     }
 

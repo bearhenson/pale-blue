@@ -15,12 +15,16 @@ How Pale Blue looks and behaves on screen, as of 18 December 2026. The logo, col
 | Place | What sits there |
 | --- | --- |
 | Top left | ✕ close (where a Mac window's close button is), then the "Paused · Space to resume" pill while paused |
-| Top right | The hint pill (Esc to exit, ← →, Space, double-click), ⚙︎ Settings; below it ⤓ save, ♥ Favorites, 👎 Not for me, in one right-aligned column |
+| Top right | The hint pill (Esc to exit, ← →, Space, double-click, ? how to), ? How to, ⚙︎ Settings; below it ⤓ save, ♥ Favorites, 👎 Not for me, in one right-aligned column |
 | Middle | ‹ previous, ❚❚ Pause / ▶ Play, › next, side by side like a video player's. While playing, a thin white ring around Pause fills up until the next photo |
 | Bottom left | The credit: category, title (serif), "Photo by … on Unsplash", place with 📍, the small satellite map and local time, then the link pills |
 | Bottom right | Weather above the clock (both optional). They stay on, or fade away a chosen number of seconds after each new photo and come back with the controls |
 
 The ✕, ‹ ▶ › and the right-hand column show and fade together with the mouse. The Paused pill stays while paused. Clicking a link or the weather opens the browser or Weather app and closes the slideshow.
+
+## How to use Pale Blue
+
+The guide (? button or key, and once on the first launch, on the main display) is a dark panel like Settings, in the middle: a title in the serif, one line on how the controls hide, then two folding parts with a chevron, folded each time it opens: **The buttons** (each button's own icon in a small round chip, its name in bold, what it does) and **Keyboard and mouse**. Got it, Esc, Return, ? or a click outside closes it. It matches the website's.
 
 ## Pause and play
 
