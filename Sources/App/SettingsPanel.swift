@@ -11,6 +11,8 @@ final class SettingsPanel: NSVisualEffectView {
     static let showKeyField = false
 
     var onClose: (() -> Void)?
+    /// Opens a link from the About tab (the slideshow closes, as for its own links).
+    var onOpen: ((URL) -> Void)?
 
     private let feed: Feed
     private let s: CGFloat
@@ -57,10 +59,10 @@ final class SettingsPanel: NSVisualEffectView {
     private var editingTopics = false
     private let editTopicsButton = NSButton(title: "Edit list", target: nil, action: nil)
     private let soundOutsideZenCheck = NSButton(checkboxWithTitle: "Play it outside Zen mode too", target: nil, action: nil)
-    /// The four tabs and their pages: Photos, Zen & Sound, Screen, Favorites.
-    private let tabControl = NSSegmentedControl(labels: ["Photos", "Zen & Sound", "Screen", "Favorites"],
+    /// The five tabs and their pages: Photos, Zen & Sound, Screen, Favorites, About.
+    private let tabControl = NSSegmentedControl(labels: ["Photos", "Zen & Sound", "Screen", "Favorites", "About"],
                                                 trackingMode: .selectOne, target: nil, action: nil)
-    private let pages = (0..<4).map { _ in NSStackView() }
+    private let pages = (0..<5).map { _ in NSStackView() }
     private let pagesBox = NSStackView()
     /// Categories fold to one line that says what's chosen.
     private let foldButton = NSButton()
@@ -133,7 +135,7 @@ final class SettingsPanel: NSVisualEffectView {
         stack.addArrangedSubview(title)
         stack.setCustomSpacing(14 * s, after: title)
 
-        // Four tabs, as on the website: each part of Settings on its own page.
+        // Five tabs, as on the website: each part of Settings on its own page.
         tabControl.target = self
         tabControl.action = #selector(tabChanged)
         tabControl.segmentDistribution = .fillEqually
@@ -145,7 +147,7 @@ final class SettingsPanel: NSVisualEffectView {
             page.alignment = .leading
             page.spacing = 10 * s
         }
-        let photosPage = pages[0], soundPage = pages[1], screenPage = pages[2], favoritesPage = pages[3]
+        let photosPage = pages[0], soundPage = pages[1], screenPage = pages[2], favoritesPage = pages[3], aboutPage = pages[4]
         pagesBox.orientation = .vertical
         pagesBox.alignment = .leading
         pages.forEach { pagesBox.addArrangedSubview($0) }
@@ -259,6 +261,8 @@ final class SettingsPanel: NSVisualEffectView {
         spotifyBox.alignment = .leading
         spotifyBox.spacing = 8 * s
         soundPage.addArrangedSubview(spotifyBox)
+        soundPage.setCustomSpacing(18 * s, after: spotifyBox)
+        buildZenWhy(soundPage)
         NotificationCenter.default.addObserver(forName: Spotify.status, object: nil, queue: .main) { [weak self] _ in
             self?.updateSpotifyNote()
         }
@@ -391,6 +395,8 @@ final class SettingsPanel: NSVisualEffectView {
         hiddenRow.spacing = 10 * s
         hiddenRow.alignment = .centerY
         favoritesPage.addArrangedSubview(hiddenRow)
+
+        buildAbout(aboutPage)
 
         // Your own category: any word, searched on Unsplash like the others.
         searchField.placeholderString = "Add your own: any word, such as lighthouses or foxes"
@@ -591,6 +597,134 @@ final class SettingsPanel: NSVisualEffectView {
         setCategoriesOpen(Self.categoriesOpen)
         showTab(Self.lastTab)
         updateTopicsSummary()
+    }
+
+    // MARK: About
+
+    /// The About tab: why Pale Blue exists, where the name comes from (Voyager 1's
+    /// pale blue dot and Carl Sagan's words), links to read more, and credits.
+    /// The same words as the website's About tab.
+    /// A wrapping paragraph for the About tab and Zen mode's "why". `lead`
+    /// starts it in semibold, such as "Photos:".
+    private func paragraph(_ text: String, lead: String? = nil, size: CGFloat = 12.5, font: NSFont? = nil,
+                           color: NSColor = .white, width: CGFloat = 600) -> NSTextField {
+        let f = NSTextField(wrappingLabelWithString: text)
+        let base = font ?? .systemFont(ofSize: size * s)
+        f.font = base
+        f.textColor = color
+        if let lead {
+            let text = NSMutableAttributedString(string: lead + " ", attributes: [
+                .font: NSFont.systemFont(ofSize: base.pointSize, weight: .semibold), .foregroundColor: color])
+            text.append(NSAttributedString(string: f.stringValue, attributes: [.font: base, .foregroundColor: color]))
+            f.attributedStringValue = text
+        }
+        f.isSelectable = false
+        f.preferredMaxLayoutWidth = width * s
+        f.widthAnchor.constraint(equalToConstant: width * s).isActive = true
+        return f
+    }
+
+    private func italicSerif(_ size: CGFloat) -> NSFont {
+        NSFontManager.shared.convert(Style.serif(size * s, .regular), toHaveTrait: .italicFontMask)
+    }
+
+    /// A row of link pills. They open the browser, which ends the slideshow,
+    /// as the credit's links do.
+    private func linkPills(_ links: [(String, String)]) -> NSStackView {
+        let row = NSStackView()
+        row.spacing = 8 * s
+        for (text, address) in links {
+            guard let url = URL(string: address) else { continue }
+            let b = PillButton(title: text, size: 12 * s, accessibility: text)
+            b.toolTip = address
+            b.action = { [weak self] in
+                self?.commit()
+                self?.onOpen?(url)
+            }
+            row.addArrangedSubview(b)
+        }
+        return row
+    }
+
+    // MARK: Zen mode's "why"
+
+    /// Under the Zen & Sound settings: what the research says, in short, with
+    /// links to the full research and the README. The same words as the website.
+    private func buildZenWhy(_ page: NSStackView) {
+        let line = NSBox()
+        line.boxType = .separator
+        line.widthAnchor.constraint(equalToConstant: 600 * s).isActive = true
+        page.addArrangedSubview(line)
+        page.setCustomSpacing(12 * s, after: line)
+        page.addArrangedSubview(header("Why Zen mode calms", "what the research says"))
+        let photos = paragraph("calm lake, misty forest, ocean shore, waterfall, green meadow, mountain valley. Water is "
+            + "the strongest single ingredient in restful scenes (four of the six have it), and greenery and wide views "
+            + "hold attention without effort. Very dark or loud red photos are skipped; each stays 30 seconds or more, "
+            + "with a slow fade.", lead: "Photos:", size: 12)
+        let sounds = paragraph("nature sounds shift the body toward rest: water most for good feelings, birdsong most "
+            + "for stress. Waves roll in six times a minute, the calming breathing pace, and soft tones swell at that "
+            + "pace. Lo-fi beats stay slow and wordless, since slow tempos slow breathing and heart rate. All are made "
+            + "as they play.", lead: "Sounds:", size: 12)
+        let caveat = paragraph("Most studies are small: Zen mode can help you wind down, but it isn\u{2019}t a treatment.",
+                               size: 11, color: .secondaryLabelColor)
+        for p in [photos, sounds, caveat] { page.addArrangedSubview(p) }
+        page.setCustomSpacing(6 * s, after: sounds)
+        page.addArrangedSubview(linkPills([
+            ("Read the research", "https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md"),
+            ("How Zen mode works", "https://github.com/bearhenson/pale-blue-web#zen-mode"),
+        ]))
+    }
+
+    private func buildAbout(_ page: NSStackView) {
+        let paleBlue = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
+
+        let tagline = paragraph("The whole world, slowly.", font: italicSerif(18), color: paleBlue)
+        page.addArrangedSubview(tagline)
+        page.setCustomSpacing(8 * s, after: tagline)
+        let purpose = paragraph("Pale Blue is here to stir wonder and awe at our planet: its oceans and mountains, "
+            + "forests and deserts, wild creatures and wide skies, and the people who share it. Let it be a slow "
+            + "window onto the whole world, so you fall a little more in love with it, then go out and experience it fully.")
+        page.addArrangedSubview(purpose)
+        page.setCustomSpacing(18 * s, after: purpose)
+
+        page.addArrangedSubview(header("Why \u{201C}Pale Blue\u{201D}"))
+        let story = paragraph("On 14 February 1990, at Carl Sagan\u{2019}s urging, Voyager 1 turned its camera back toward "
+            + "home from about 6 billion kilometres (nearly 4 billion miles) away. Earth showed up as a speck less than "
+            + "a pixel across, caught in a band of sunlight. Sagan called it the pale blue dot.")
+        page.addArrangedSubview(story)
+
+        // Sagan's words, set off by a thin pale blue line, as on the website.
+        let quote = paragraph("\u{201C}Look again at that dot. That\u{2019}s here. That\u{2019}s home. That\u{2019}s us.\u{201D}",
+                              font: italicSerif(16), width: 580)
+        let cite = paragraph("Carl Sagan, Pale Blue Dot (1994)", size: 11.5, color: .secondaryLabelColor, width: 580)
+        let words = NSStackView(views: [quote, cite])
+        words.orientation = .vertical
+        words.alignment = .leading
+        words.spacing = 3 * s
+        let bar = NSView()
+        bar.wantsLayer = true
+        bar.layer?.backgroundColor = paleBlue.cgColor
+        bar.widthAnchor.constraint(equalToConstant: 2).isActive = true
+        let quoteRow = NSStackView(views: [bar, words])
+        quoteRow.spacing = 12 * s
+        quoteRow.alignment = .top
+        bar.heightAnchor.constraint(equalTo: words.heightAnchor).isActive = true
+        page.addArrangedSubview(quoteRow)
+
+        let logo = paragraph("Our logo is that photograph: one pale blue dot in a sunbeam. "
+            + "Every photo here is a closer look at that dot.")
+        page.addArrangedSubview(logo)
+
+        let linkRow = linkPills([
+            ("Read Carl Sagan\u{2019}s Pale Blue Dot", "https://www.planetary.org/worlds/pale-blue-dot"),
+            ("See Voyager\u{2019}s photo at NASA", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
+        ])
+        page.addArrangedSubview(linkRow)
+        page.setCustomSpacing(18 * s, after: linkRow)
+
+        page.addArrangedSubview(header("Credits"))
+        page.addArrangedSubview(paragraph("Photos from Unsplash and NASA. Weather by Open-Meteo.com. Maps by Apple. "
+            + "Best-guess locations by Claude, only when you ask.", size: 11.5, color: .secondaryLabelColor))
     }
 
     // MARK: Tabs and the folded categories
