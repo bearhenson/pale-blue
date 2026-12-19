@@ -50,6 +50,8 @@ Photos come fresh from Unsplash. If Unsplash can't be reached, or its hourly req
 - It takes about 150 to 250 MB, in `~/Library/Caches/Pale Blue`. The same copies serve going back with ←. The oldest photos drop out as new ones are added, macOS may clear it if disk space runs low, and `./uninstall.sh` removes it.
 
 ### Keyboard and mouse
+- **How to use Pale Blue:** a short guide shows on the first launch, with each button and its icon and what it does, and the keys. Its two parts fold open and closed, and start folded, so it stays small. It comes back any time from the **?** button (top right, at the top of the column of buttons, above the gear) or the **?** key; Esc, Return or a click outside it closes it. The same guide as on the website.
+- **Hover tips:** rest the pointer on a round button for half a second and a small label says what it does, in the guide's words. The ? says what the guide is, and the date, time and weather say where to turn them on or off and choose how long they stay (Settings › Screen).
 - **L** adds the photo on screen to Favorites, or removes it.
 - **← and →** go to the previous and next photo. The **last 100 photos** are kept for going back, **even after the app closes**: open Pale Blue again and ← steps back through the photos from last time (on the main display, when there are several), with their credit and links. Going back reads the photos from the cache on the Mac, so it costs no Unsplash requests and works offline.
 - **The ‹ and › buttons**, either side of the Pause button in the middle of the screen, do the same with a click. They show with the other controls, and ‹ is dimmed when there's no earlier photo to go back to.

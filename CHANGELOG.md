@@ -5,6 +5,8 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 ## 2026-12-19
 
 ### Added
+- A "How to use Pale Blue" guide, as on the website: each button with its icon and what it does, and the keys, in two parts that fold open and closed. It shows once on the first launch, then from the new **?** button (at the top of the column of buttons, above the gear) or the **?** key.
+- Hovering over a button shows what it does, in the same words as the How to guide. Hovering over the date, time or weather says where to turn them on or off and choose how long they stay.
 - Dates in About and Credits follow your Mac's language and region settings, Credits link to everything they credit, right in the text, and the video's ▶ sits in the middle of its poster.
 - Credits have their own tab in Settings, to the right of About, and say Pale Blue was created by Scott Henson and Claude and is freely available.
 - Settings › About plays Carl Sagan reading Pale Blue Dot (the official video) right in place, small beside the story, with a Full screen button to see it bigger.
