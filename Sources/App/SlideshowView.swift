@@ -37,6 +37,10 @@ enum Style {
 
 final class PillButton: NSView {
     var action: (() -> Void)?
+    /// Shown by SlideshowView beside the button on hover. Not .toolTip:
+    /// AppKit's tooltip window sits below the slideshow's screen-saver level.
+    var tip: String?
+    var onHover: ((PillButton, Bool) -> Void)?
     private var tracking: NSTrackingArea?
     private let round: Bool
     private var icon: NSImageView?
@@ -156,14 +160,14 @@ final class PillButton: NSView {
         tracking = t
     }
 
-    override func mouseEntered(with event: NSEvent) { setHover(true) }
-    override func mouseExited(with event: NSEvent) { setHover(false) }
+    override func mouseEntered(with event: NSEvent) { setHover(true); onHover?(self, true) }
+    override func mouseExited(with event: NSEvent) { setHover(false); onHover?(self, false) }
     override func cursorUpdate(with event: NSEvent) { NSCursor.pointingHand.set() }
     // The first click works even when Pale Blue isn't the frontmost app (as
     // when the idle helper opened it): without this, macOS spent that click
     // bringing the app forward, so ✕ and the other buttons needed two.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { setHover(true) }
+    override func mouseDown(with event: NSEvent) { setHover(true); onHover?(self, false) }
     override func mouseUp(with event: NSEvent) {
         if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
     }
@@ -724,15 +728,15 @@ final class SlideshowView: NSView {
         pill(saveNote, into: saveNotePill)
         saveNotePill.alphaValue = 0
         gear.action = { [weak self] in self?.toggleSettings() }
-        gear.toolTip = "Settings"
+        gear.tip = HowToPanel.tip("gearshape")
         helpButton.action = { [weak self] in self?.toggleHowTo() }
-        helpButton.toolTip = "How to use Pale Blue (?)"
+        helpButton.tip = HowToPanel.tip("questionmark")
         saveButton.action = { [weak self] in self?.saveCurrent() }
-        saveButton.toolTip = "Save this photo to Downloads"
+        saveButton.tip = HowToPanel.tip("arrow.down.to.line")
         heartButton.action = { [weak self] in self?.toggleFavorite() }
-        heartButton.toolTip = "Add to Favorites (L)"
+        heartButton.tip = HowToPanel.tip("heart")
         pauseButton.action = { [weak self] in self?.togglePause(); self?.activateControls() }
-        pauseButton.toolTip = "Pause (Space)"
+        pauseButton.tip = HowToPanel.tip("pause.fill")
 
         // ? on top, then the gear and the rest in one column.
         let topRow = NSStackView(views: [hintPill, helpButton])
@@ -749,7 +753,7 @@ final class SlideshowView: NSView {
         chrome.addArrangedSubview(saveRow)
         chrome.addArrangedSubview(heartButton)
         notForMeButton.action = { [weak self] in self?.toggleNotForMe() }
-        notForMeButton.toolTip = "Not for me: hide this photo or photographer for good"
+        notForMeButton.tip = HowToPanel.tip("hand.thumbsdown")
         notForMeChoices.spacing = 8 * s
         notForMeChoices.isHidden = true
         // Both in the trailing gravity area, so 👎 lines up right under ♥ (in
@@ -764,16 +768,36 @@ final class SlideshowView: NSView {
         addSubview(chrome)
 
         prevButton.action = { [weak self] in self?.goBack(); self?.activateControls() }
-        prevButton.toolTip = "Previous photo (←)"
+        prevButton.tip = HowToPanel.tip("chevron.left")
         nextButton.action = { [weak self] in self?.advance(); self?.activateControls() }
-        nextButton.toolTip = "Next photo (→)"
+        nextButton.tip = HowToPanel.tip("chevron.right")
         closeButton.action = { [weak self] in self?.onDismiss?() }
-        closeButton.toolTip = "Close Pale Blue (Esc)"
+        closeButton.tip = HowToPanel.tip("xmark")
         for b in [prevButton, nextButton, pauseButton, closeButton] {
             b.alphaValue = 0
             b.isHidden = true   // no clicks while faded out
             b.translatesAutoresizingMaskIntoConstraints = false
             addSubview(b)
+        }
+        // Hover tips: the guide's line for each button, in a small pill beside it.
+        tipLabel.maximumNumberOfLines = 0
+        tipLabel.preferredMaxLayoutWidth = 300 * s
+        tipLabel.translatesAutoresizingMaskIntoConstraints = false
+        tipPill.addSubview(tipLabel)
+        tipPill.wantsLayer = true
+        tipPill.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.6).cgColor
+        tipPill.layer?.cornerRadius = 10 * s
+        tipPill.layer?.cornerCurve = .continuous
+        NSLayoutConstraint.activate([
+            tipLabel.leadingAnchor.constraint(equalTo: tipPill.leadingAnchor, constant: 12 * s),
+            tipLabel.trailingAnchor.constraint(equalTo: tipPill.trailingAnchor, constant: -12 * s),
+            tipLabel.topAnchor.constraint(equalTo: tipPill.topAnchor, constant: 7 * s),
+            tipLabel.bottomAnchor.constraint(equalTo: tipPill.bottomAnchor, constant: -7 * s),
+        ])
+        tipPill.isHidden = true
+        addSubview(tipPill)
+        for b in [gear, helpButton, saveButton, heartButton, notForMeButton, pauseButton, prevButton, nextButton, closeButton] {
+            b.onHover = { [weak self] b, on in self?.hoverTip(b, on) }
         }
 
         statusLabel.attributedStringValue = Style.text("", font: .systemFont(ofSize: 18 * s))
@@ -1415,6 +1439,39 @@ final class SlideshowView: NSView {
 
     /// Fades the controls away: slowly on their own after a while, or
     /// quicker (`duration` 0.7) when the viewer clicks the photo.
+    private let tipPill = NSView()
+    private let tipLabel = NSTextField(wrappingLabelWithString: "")
+    private var tipWork: DispatchWorkItem?
+
+    /// Shows the button's tip after a moment's hover: left of the buttons on
+    /// the right, right of ✕, above ‹ ❚❚ ›. Hidden on exit, click or fade.
+    private func hoverTip(_ b: PillButton, _ on: Bool) {
+        tipWork?.cancel()
+        tipPill.isHidden = true
+        guard on, let tip = b.tip, !tip.isEmpty else { return }
+        let work = DispatchWorkItem { [weak self, weak b] in
+            guard let self, let b, b.alphaValue > 0, !b.isHidden else { return }
+            self.tipLabel.attributedStringValue = Style.text(tip, font: .systemFont(ofSize: 13 * self.s, weight: .medium))
+            let size = self.tipPill.fittingSize
+            let f = b.convert(b.bounds, to: self)
+            let gap = 10 * self.s
+            var o: CGPoint
+            if f.midX > self.bounds.width * 0.7 {
+                o = CGPoint(x: f.minX - gap - size.width, y: f.midY - size.height / 2)
+            } else if f.midX < self.bounds.width * 0.3 {
+                o = CGPoint(x: f.maxX + gap, y: f.midY - size.height / 2)
+            } else {
+                o = CGPoint(x: f.midX - size.width / 2, y: (self.isFlipped ? f.minY - gap - size.height : f.maxY + gap))
+            }
+            o.x = min(max(o.x, gap), self.bounds.width - size.width - gap)
+            o.y = min(max(o.y, gap), self.bounds.height - size.height - gap)
+            self.tipPill.frame = CGRect(origin: o, size: size)
+            self.tipPill.isHidden = false
+        }
+        tipWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+    }
+
     private func deactivateControls(force: Bool = false, duration: TimeInterval = 1.6) {
         // Stay up only while Settings is open or a photo is being saved.
         // Otherwise everything fades the same way once the mouse and keys
@@ -1425,6 +1482,8 @@ final class SlideshowView: NSView {
         }
         hideControlsWork?.cancel()
         controlsActive = false
+        tipWork?.cancel()
+        tipPill.isHidden = true
         notForMeChoices.isHidden = true
         setOverlay(visible: false, duration: duration)
         credit.setLinksVisible(false, duration: duration)
@@ -1613,7 +1672,6 @@ final class SlideshowView: NSView {
 
     private func updatePauseButton() {
         pauseButton.setSymbol(paused ? "play.fill" : "pause.fill", accessibility: paused ? "Play" : "Pause")
-        pauseButton.toolTip = paused ? "Play (Space)" : "Pause (Space)"
     }
 
     /// The badge in the middle of the screen: pops in, then fades away.
@@ -1806,7 +1864,6 @@ final class SlideshowView: NSView {
         heartButton.setSymbol(on ? "heart.fill" : "heart",
                               accessibility: on ? "Remove from Favorites" : "Add to Favorites",
                               tint: on ? NSColor(srgbRed: 1, green: 0.35, blue: 0.43, alpha: 1) : .white)
-        heartButton.toolTip = on ? "Remove from Favorites (L)" : "Add to Favorites (L)"
     }
 
     /// The small note beside the save button; `seconds` nil keeps it up.

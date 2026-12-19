@@ -26,6 +26,8 @@ The ✕, ‹ ▶ › and the right-hand column show and fade together with the m
 
 The guide (? button or key, and once on the first launch, on the main display) is a dark panel like Settings, in the middle: a title in the serif, one line on how the controls hide, then two folding parts with a chevron, folded each time it opens: **The buttons** (each button's own icon in a small round chip, its name in bold, what it does) and **Keyboard and mouse**. Each icon sits in the middle of its chip. Got it, Esc, Return, ? or a click outside closes it. It matches the website's.
 
+Hover tips: resting the pointer on a round button for half a second shows its line from the guide (its name and words, no icon) in a small dark pill: left of the right-hand column, right of ✕, above ‹ ❚❚ ›. The slideshow draws it itself, because macOS tooltips sit below its screen-saver window. It goes when the pointer leaves, on a click, or when the controls fade.
+
 ## Pause and play
 
 Pause has to be obvious both ways:

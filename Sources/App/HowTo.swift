@@ -23,6 +23,10 @@ final class HowToPanel: NSVisualEffectView {
         (["xmark"], "Close", " Pale Blue (the same as Esc)"),
         (["questionmark"], "This guide", ""),
     ]
+    /// A button's tooltip: its line in this guide, without the icon.
+    static func tip(_ symbol: String) -> String {
+        buttons.first { $0.0.contains(symbol) }.map { $0.1 + $0.2 } ?? ""
+    }
     private static let keys: [(String, String)] = [
         ("← →", "Previous or next photo"),
         ("Space", "Pause or play"),
