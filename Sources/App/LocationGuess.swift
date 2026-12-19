@@ -153,9 +153,11 @@ final class LocationGuesser {
                 guard let self else { return }
                 self.asking.remove(photo.id)
                 switch status {
+                case 200 where result == nil:
+                    self.failures[photo.id] = "Claude's answer was cut off"
                 case 200:
                     // Keep the answer, even "no guess", so the photo isn't asked about again.
-                    self.answers[photo.id] = .some(result)
+                    self.answers[photo.id] = result
                     self.save()
                 case 401, 403:
                     self.disabled = true   // bad key: stop asking until the next launch
@@ -270,19 +272,22 @@ final class LocationGuesser {
         return try? JSONSerialization.data(withJSONObject: body)
     }
 
-    /// The guess in a Messages API response, or nil for "no confident guess".
-    static func parse(_ data: Data?) -> Guess? {
+    /// The guess in a Messages API response: `.some(nil)` for "no confident
+    /// guess", or nil when the answer was cut off or unreadable (so it isn't
+    /// kept, and the viewer can try again).
+    static func parse(_ data: Data?) -> Guess?? {
         guard let data,
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               (j["stop_reason"] as? String) == "end_turn",
               let content = j["content"] as? [[String: Any]],
               let text = content.first(where: { $0["type"] as? String == "text" })?["text"] as? String,
               let answer = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
-              let confidence = answer["confidence"] as? String,
-              ["high", "medium", "low"].contains(confidence),
+              let confidence = answer["confidence"] as? String
+        else { return nil }
+        guard ["high", "medium", "low"].contains(confidence),
               let place = (answer["place"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
               !place.isEmpty, place.count <= 80
-        else { return nil }
+        else { return .some(nil) }
         let clues = ((answer["clues"] as? [String]) ?? [])
             .map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(90)) }
             .filter { !$0.isEmpty }
