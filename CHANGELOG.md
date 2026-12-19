@@ -16,6 +16,8 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 ### Fixed
 - The ✕ (and the other round buttons and links) work on the first click, even when Pale Blue opened on its own after the Mac sat idle. Before, the first click only brought Pale Blue to the front.
 - The controls now fade away a few seconds after you stop using the mouse or keyboard, even when the pointer is left resting on ‹, › or Play after a click.
+- When Claude's location guess comes back cut off or unreadable, you can ask again. Before, the photo was marked "no guess" for good.
+- Saving a photo writes its note from the details on screen before the download starts, which removes a rare crash while saving.
 
 ## 2026-12-18
 

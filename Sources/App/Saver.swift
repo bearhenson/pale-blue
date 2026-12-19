@@ -30,6 +30,10 @@ enum Saver {
               let url = URL(string: full) else {
             return done(.failed("This photo has no download link."))
         }
+        // The note reads the app's shared state (guesses, categories), so it's
+        // written here on the main thread, before the download starts.
+        let base = fileBase(photo)
+        let text = note(photo, imageFile: base + ".jpg")
         Unsplash.shared.trackDownload(photo)
         Unsplash.shared.downloadImage(url) { data in
             guard let data else {
@@ -43,10 +47,8 @@ enum Saver {
             do {
                 let dir = folder
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let base = fileBase(photo)
                 try data.write(to: dir.appendingPathComponent(base + ".jpg"), options: .atomic)
-                try note(photo, imageFile: base + ".jpg").write(to: dir.appendingPathComponent(base + ".md"),
-                                                               atomically: true, encoding: .utf8)
+                try text.write(to: dir.appendingPathComponent(base + ".md"), atomically: true, encoding: .utf8)
                 result = .saved(dir)
             } catch {
                 result = .failed("Couldn't save to Downloads. Check System Settings → Privacy & Security → Files and Folders.")
