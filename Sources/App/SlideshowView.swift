@@ -554,7 +554,7 @@ final class SlideshowView: NSView {
     private let credit: CreditView
     private let chrome = NSStackView()
     private let gear: PillButton
-    /// ? : How to use Pale Blue (HowToPanel), beside the gear.
+    /// ? : How to use Pale Blue (HowToPanel), above the gear.
     private let helpButton: PillButton
     private let saveButton: PillButton
     private let heartButton: PillButton
@@ -702,7 +702,7 @@ final class SlideshowView: NSView {
         // "Guess where this was taken": asks only on this click.
         credit.onGuess = { photo in LocationGuesser.shared.request(photo) }
 
-        // Top-right: close hint and settings gear, with the save button below.
+        // Top-right: close hint and ?, with the gear, save, ♥ and 👎 below.
         func pill(_ label: NSTextField, into p: NSView) {
             p.wantsLayer = true
             p.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.38).cgColor
@@ -734,7 +734,8 @@ final class SlideshowView: NSView {
         pauseButton.action = { [weak self] in self?.togglePause(); self?.activateControls() }
         pauseButton.toolTip = "Pause (Space)"
 
-        let topRow = NSStackView(views: [hintPill, helpButton, gear])
+        // ? on top, then the gear and the rest in one column.
+        let topRow = NSStackView(views: [hintPill, helpButton])
         topRow.spacing = 12 * s
         topRow.alignment = .centerY
         let saveRow = NSStackView(views: [saveNotePill, saveButton])
@@ -744,6 +745,7 @@ final class SlideshowView: NSView {
         chrome.alignment = .trailing
         chrome.spacing = 12 * s
         chrome.addArrangedSubview(topRow)
+        chrome.addArrangedSubview(gear)
         chrome.addArrangedSubview(saveRow)
         chrome.addArrangedSubview(heartButton)
         notForMeButton.action = { [weak self] in self?.toggleNotForMe() }

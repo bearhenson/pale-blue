@@ -95,13 +95,16 @@ final class HowToPanel: NSVisualEffectView {
         rows.alignment = .leading
         rows.spacing = 8 * s
         for (symbols, name, rest) in Self.buttons {
-            let chip = NSStackView(views: symbols.map { symbol in
+            // Center gravity, so a narrow icon such as ? sits in the middle
+            // of its chip instead of at the left.
+            let chip = NSStackView()
+            chip.setViews(symbols.map { symbol in
                 let iv = NSImageView()
                 iv.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                     .withSymbolConfiguration(.init(pointSize: 14 * s, weight: .medium))
                 iv.contentTintColor = .white
                 return iv
-            })
+            }, in: .center)
             chip.spacing = 8 * s
             chip.edgeInsets = NSEdgeInsets(top: 0, left: 10 * s, bottom: 0, right: 10 * s)
             chip.wantsLayer = true
