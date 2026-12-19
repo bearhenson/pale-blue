@@ -35,7 +35,7 @@ A frosted panel over the photo, in five tabs, so each part fits on a screen and 
 | Tab | What's in it |
 | --- | --- |
 | Photos | Categories (folded to one line that says what's chosen, such as "♥ Favorites, Nature and 2 more"; click to open, with Edit list and Add your own), time on each photo, transition, filter |
-| Zen & Sound | Zen mode, its sound and volume, Play it outside Zen mode too, music from Spotify |
+| Zen & Sound | Zen mode, its sound and volume, Play it outside Zen mode too, music from Spotify; under a thin line, Why Zen mode calms (Photos, Sounds, a caveat in small grey type, and two pill links: Read the research, How Zen mode works) |
 | Screen | Start automatically, Play for, the menu-bar button, clock, weather, fade the date, time and weather, sleep overnight, several displays |
 | Favorites | Export and Import ♥ Favorites, Hidden with 👎 |
 | About | The tagline, why Pale Blue exists, why "Pale Blue" (Voyager 1's pale blue dot, with Carl Sagan's words in the serif), two pill links (Sagan's Pale Blue Dot at The Planetary Society, Voyager's photo at NASA; they open the browser and end the slideshow), credits |

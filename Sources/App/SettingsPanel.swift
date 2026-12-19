@@ -261,6 +261,8 @@ final class SettingsPanel: NSVisualEffectView {
         spotifyBox.alignment = .leading
         spotifyBox.spacing = 8 * s
         soundPage.addArrangedSubview(spotifyBox)
+        soundPage.setCustomSpacing(18 * s, after: spotifyBox)
+        buildZenWhy(soundPage)
         NotificationCenter.default.addObserver(forName: Spotify.status, object: nil, queue: .main) { [weak self] _ in
             self?.updateSpotifyNote()
         }
@@ -602,22 +604,79 @@ final class SettingsPanel: NSVisualEffectView {
     /// The About tab: why Pale Blue exists, where the name comes from (Voyager 1's
     /// pale blue dot and Carl Sagan's words), links to read more, and credits.
     /// The same words as the website's About tab.
+    /// A wrapping paragraph for the About tab and Zen mode's "why". `lead`
+    /// starts it in semibold, such as "Photos:".
+    private func paragraph(_ text: String, lead: String? = nil, size: CGFloat = 12.5, font: NSFont? = nil,
+                           color: NSColor = .white, width: CGFloat = 600) -> NSTextField {
+        let f = NSTextField(wrappingLabelWithString: text)
+        let base = font ?? .systemFont(ofSize: size * s)
+        f.font = base
+        f.textColor = color
+        if let lead {
+            let text = NSMutableAttributedString(string: lead + " ", attributes: [
+                .font: NSFont.systemFont(ofSize: base.pointSize, weight: .semibold), .foregroundColor: color])
+            text.append(NSAttributedString(string: f.stringValue, attributes: [.font: base, .foregroundColor: color]))
+            f.attributedStringValue = text
+        }
+        f.isSelectable = false
+        f.preferredMaxLayoutWidth = width * s
+        f.widthAnchor.constraint(equalToConstant: width * s).isActive = true
+        return f
+    }
+
+    private func italicSerif(_ size: CGFloat) -> NSFont {
+        NSFontManager.shared.convert(Style.serif(size * s, .regular), toHaveTrait: .italicFontMask)
+    }
+
+    /// A row of link pills. They open the browser, which ends the slideshow,
+    /// as the credit's links do.
+    private func linkPills(_ links: [(String, String)]) -> NSStackView {
+        let row = NSStackView()
+        row.spacing = 8 * s
+        for (text, address) in links {
+            guard let url = URL(string: address) else { continue }
+            let b = PillButton(title: text, size: 12 * s, accessibility: text)
+            b.toolTip = address
+            b.action = { [weak self] in
+                self?.commit()
+                self?.onOpen?(url)
+            }
+            row.addArrangedSubview(b)
+        }
+        return row
+    }
+
+    // MARK: Zen mode's "why"
+
+    /// Under the Zen & Sound settings: what the research says, in short, with
+    /// links to the full research and the README. The same words as the website.
+    private func buildZenWhy(_ page: NSStackView) {
+        let line = NSBox()
+        line.boxType = .separator
+        line.widthAnchor.constraint(equalToConstant: 600 * s).isActive = true
+        page.addArrangedSubview(line)
+        page.setCustomSpacing(12 * s, after: line)
+        page.addArrangedSubview(header("Why Zen mode calms", "what the research says"))
+        let photos = paragraph("calm lake, misty forest, ocean shore, waterfall, green meadow, mountain valley. Water is "
+            + "the strongest single ingredient in restful scenes (four of the six have it), and greenery and wide views "
+            + "hold attention without effort. Very dark or loud red photos are skipped; each stays 30 seconds or more, "
+            + "with a slow fade.", lead: "Photos:", size: 12)
+        let sounds = paragraph("nature sounds shift the body toward rest: water most for good feelings, birdsong most "
+            + "for stress. Waves roll in six times a minute, the calming breathing pace, and soft tones swell at that "
+            + "pace. Lo-fi beats stay slow and wordless, since slow tempos slow breathing and heart rate. All are made "
+            + "as they play.", lead: "Sounds:", size: 12)
+        let caveat = paragraph("Most studies are small: Zen mode can help you wind down, but it isn\u{2019}t a treatment.",
+                               size: 11, color: .secondaryLabelColor)
+        for p in [photos, sounds, caveat] { page.addArrangedSubview(p) }
+        page.setCustomSpacing(6 * s, after: sounds)
+        page.addArrangedSubview(linkPills([
+            ("Read the research", "https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md"),
+            ("How Zen mode works", "https://github.com/bearhenson/pale-blue-web#zen-mode"),
+        ]))
+    }
+
     private func buildAbout(_ page: NSStackView) {
         let paleBlue = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
-        func paragraph(_ text: String, size: CGFloat = 12.5, font: NSFont? = nil,
-                       color: NSColor = .white, width: CGFloat = 600) -> NSTextField {
-            let f = NSTextField(wrappingLabelWithString: text)
-            f.font = font ?? .systemFont(ofSize: size * s)
-            f.textColor = color
-            f.isSelectable = false
-            f.preferredMaxLayoutWidth = width * s
-            f.widthAnchor.constraint(equalToConstant: width * s).isActive = true
-            return f
-        }
-        func italicSerif(_ size: CGFloat) -> NSFont {
-            let serif = Style.serif(size * s, .regular)
-            return NSFontManager.shared.convert(serif, toHaveTrait: .italicFontMask)
-        }
 
         let tagline = paragraph("The whole world, slowly.", font: italicSerif(18), color: paleBlue)
         page.addArrangedSubview(tagline)
@@ -656,23 +715,10 @@ final class SettingsPanel: NSVisualEffectView {
             + "Every photo here is a closer look at that dot.")
         page.addArrangedSubview(logo)
 
-        // Links: they open the browser, which ends the slideshow, as the credit's links do.
-        let links: [(String, String)] = [
+        let linkRow = linkPills([
             ("Read Carl Sagan\u{2019}s Pale Blue Dot", "https://www.planetary.org/worlds/pale-blue-dot"),
             ("See Voyager\u{2019}s photo at NASA", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
-        ]
-        let linkRow = NSStackView()
-        linkRow.spacing = 8 * s
-        for (text, address) in links {
-            guard let url = URL(string: address) else { continue }
-            let b = PillButton(title: text, size: 12 * s, accessibility: text)
-            b.toolTip = address
-            b.action = { [weak self] in
-                self?.commit()
-                self?.onOpen?(url)
-            }
-            linkRow.addArrangedSubview(b)
-        }
+        ])
         page.addArrangedSubview(linkRow)
         page.setCustomSpacing(18 * s, after: linkRow)
 
