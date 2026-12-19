@@ -5,6 +5,7 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 ## 2026-12-19
 
 ### Added
+- Credits have their own tab in Settings, to the right of About, and say Pale Blue was created by Scott Henson and Claude and is freely available.
 - Settings › About plays Carl Sagan reading Pale Blue Dot (the official video) right in place, small beside the story, with a Full screen button to see it bigger.
 - The Sagan video starts with captions off, and About's credits now name the sources of Carl Sagan's words, the video and the Pale Blue Dot photo, and credit NASA's picture sources (APOD, the NASA Image and Video Library and the EPIC Team).
 - Settings › Zen & Sound explains why Zen mode calms: which photos and sounds it picks and what the research says, with links to the full research.

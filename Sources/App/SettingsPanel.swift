@@ -60,18 +60,20 @@ final class SettingsPanel: NSVisualEffectView {
     private var editingTopics = false
     private let editTopicsButton = NSButton(title: "Edit list", target: nil, action: nil)
     private let soundOutsideZenCheck = NSButton(checkboxWithTitle: "Play it outside Zen mode too", target: nil, action: nil)
-    /// The five tabs and their pages: Photos, Zen & Sound, Screen, Favorites, About.
-    private let tabControl = NSSegmentedControl(labels: ["Photos", "Zen & Sound", "Screen", "Favorites", "About"],
+    /// The six tabs and their pages: Photos, Zen & Sound, Screen, Favorites, About, Credits.
+    private let tabControl = NSSegmentedControl(labels: ["Photos", "Zen & Sound", "Screen", "Favorites", "About", "Credits"],
                                                 trackingMode: .selectOne, target: nil, action: nil)
-    private let pages = (0..<5).map { _ in NSStackView() }
+    private let pages = (0..<6).map { _ in NSStackView() }
+    private static let aboutTab = 4
     private let pagesBox = NSStackView()
     /// Categories fold to one line that says what's chosen.
     private let foldButton = NSButton()
     private let topicsSummary = NSTextField(labelWithString: "")
     private let topicsFold = NSStackView()
     private let hiddenNone = NSTextField(labelWithString: "Nothing hidden. Use 👎 on a photo you'd rather not see.")
-    /// About scrolls (it's reading, with a video), within the height of the other tabs.
+    /// About and Credits scroll (they're reading), within the height of the other tabs.
     private let aboutScroll = NSScrollView()
+    private let creditsScroll = NSScrollView()
     /// Carl Sagan's Pale Blue Dot video: the poster, then YouTube's player in its place.
     private let videoBox = NSView()
     private let videoPoster = VideoPoster()
@@ -155,7 +157,7 @@ final class SettingsPanel: NSVisualEffectView {
             page.alignment = .leading
             page.spacing = 10 * s
         }
-        let photosPage = pages[0], soundPage = pages[1], screenPage = pages[2], favoritesPage = pages[3], aboutPage = pages[4]
+        let photosPage = pages[0], soundPage = pages[1], screenPage = pages[2], favoritesPage = pages[3], aboutPage = pages[4], creditsPage = pages[5]
         pagesBox.orientation = .vertical
         pagesBox.alignment = .leading
         pages.forEach { pagesBox.addArrangedSubview($0) }
@@ -404,34 +406,9 @@ final class SettingsPanel: NSVisualEffectView {
         hiddenRow.alignment = .centerY
         favoritesPage.addArrangedSubview(hiddenRow)
 
-        // About scrolls inside the panel: its own content, in a scroll view.
-        let aboutContent = NSStackView()
-        aboutContent.orientation = .vertical
-        aboutContent.alignment = .leading
-        aboutContent.spacing = 10 * s
-        aboutContent.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 8 * s, right: 0)
-        buildAbout(aboutContent)
-        let doc = FlippedView()
-        doc.translatesAutoresizingMaskIntoConstraints = false
-        aboutContent.translatesAutoresizingMaskIntoConstraints = false
-        doc.addSubview(aboutContent)
-        aboutScroll.contentView = FlippedClipView()   // starts at the top, scrolls down
-        aboutScroll.drawsBackground = false
-        aboutScroll.borderType = .noBorder
-        aboutScroll.hasVerticalScroller = true
-        aboutScroll.autohidesScrollers = true
-        aboutScroll.documentView = doc
-        NSLayoutConstraint.activate([
-            aboutContent.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
-            aboutContent.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
-            aboutContent.topAnchor.constraint(equalTo: doc.topAnchor),
-            aboutContent.bottomAnchor.constraint(equalTo: doc.bottomAnchor),
-            doc.leadingAnchor.constraint(equalTo: aboutScroll.contentView.leadingAnchor),
-            doc.topAnchor.constraint(equalTo: aboutScroll.contentView.topAnchor),
-            doc.widthAnchor.constraint(equalTo: aboutScroll.contentView.widthAnchor),
-            aboutScroll.widthAnchor.constraint(equalToConstant: 600 * s),
-        ])
-        aboutPage.addArrangedSubview(aboutScroll)
+        // About and Credits scroll inside the panel: their own content, in a scroll view.
+        aboutPage.addArrangedSubview(readingPage(aboutScroll, build: buildAbout))
+        creditsPage.addArrangedSubview(readingPage(creditsScroll, build: buildCredits))
 
         // Your own category: any word, searched on Unsplash like the others.
         searchField.placeholderString = "Add your own: any word, such as lighthouses or foxes"
@@ -627,12 +604,46 @@ final class SettingsPanel: NSVisualEffectView {
 
         // One height for every tab (the tallest), so the panel doesn't jump
         // when switching; opening the categories may make it taller.
-        let tallest = pages.dropLast().map(\.fittingSize.height).max() ?? 0   // About scrolls instead
-        aboutScroll.heightAnchor.constraint(equalToConstant: tallest).isActive = true
+        let tallest = pages.prefix(Self.aboutTab).map(\.fittingSize.height).max() ?? 0   // About and Credits scroll
+        for scroll in [aboutScroll, creditsScroll] {
+            scroll.heightAnchor.constraint(equalToConstant: tallest).isActive = true
+        }
         pagesBox.heightAnchor.constraint(greaterThanOrEqualToConstant: tallest).isActive = true
         setCategoriesOpen(Self.categoriesOpen)
         showTab(Self.lastTab)
         updateTopicsSummary()
+    }
+
+    /// A page of reading (About, Credits): its content in a scroll view that
+    /// starts at the top, 600 points wide.
+    private func readingPage(_ scroll: NSScrollView, build: (NSStackView) -> Void) -> NSScrollView {
+        let content = NSStackView()
+        content.orientation = .vertical
+        content.alignment = .leading
+        content.spacing = 10 * s
+        content.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 8 * s, right: 0)
+        build(content)
+        let doc = FlippedView()
+        doc.translatesAutoresizingMaskIntoConstraints = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        doc.addSubview(content)
+        scroll.contentView = FlippedClipView()   // starts at the top, scrolls down
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.documentView = doc
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: doc.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: doc.trailingAnchor),
+            content.topAnchor.constraint(equalTo: doc.topAnchor),
+            content.bottomAnchor.constraint(equalTo: doc.bottomAnchor),
+            doc.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            doc.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            doc.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+            scroll.widthAnchor.constraint(equalToConstant: 600 * s),
+        ])
+        return scroll
     }
 
     // MARK: About
@@ -931,21 +942,46 @@ final class SettingsPanel: NSVisualEffectView {
             ("See Voyager\u{2019}s photo at NASA", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
         ])
         page.addArrangedSubview(linkRow)
-        page.setCustomSpacing(18 * s, after: linkRow)
+    }
 
-        page.addArrangedSubview(header("Credits"))
-        page.addArrangedSubview(paragraph("Photos from Unsplash and NASA. Weather by Open-Meteo.com. Maps by Apple. "
-            + "Best-guess locations by Claude, only when you ask.", size: 11.5, color: .secondaryLabelColor))
-        page.addArrangedSubview(paragraph("The NASA pictures are NASA\u{2019}s own: the Astronomy Picture of the Day "
+    // MARK: Credits
+
+    /// The Credits tab: who made Pale Blue, and where its photos, words, video,
+    /// weather and maps come from. The same words as the website's Credits tab.
+    private func buildCredits(_ page: NSStackView) {
+        let paleBlue = NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1)
+        let tagline = paragraph("Made with care, free for everyone.", font: italicSerif(18), color: paleBlue)
+        page.addArrangedSubview(tagline)
+        page.setCustomSpacing(8 * s, after: tagline)
+        let made = paragraph("Pale Blue was created by Scott Henson and Claude, an AI by Anthropic. "
+            + "It\u{2019}s made freely available, for anyone to enjoy.")
+        page.addArrangedSubview(made)
+        page.setCustomSpacing(16 * s, after: made)
+
+        page.addArrangedSubview(header("Photos"))
+        page.addArrangedSubview(paragraph("From Unsplash and its photographers. Each photo names who took it and "
+            + "links to them.", size: 12))
+        let nasa = paragraph("The NASA pictures are NASA\u{2019}s own: the Astronomy Picture of the Day "
             + "(apod.nasa.gov), the NASA Image and Video Library (images.nasa.gov), and the whole Earth from the NASA "
             + "EPIC Team\u{2019}s camera on NOAA\u{2019}s DSCOVR satellite (epic.gsfc.nasa.gov). Each is credited on screen "
             + "as NASA asks, and APOD pictures owned by others name their owner. NASA doesn\u{2019}t endorse Pale Blue.",
-            size: 11.5, color: .secondaryLabelColor))
-        page.addArrangedSubview(paragraph("Carl Sagan\u{2019}s words are from \u{201C}Pale Blue Dot: A Vision of the "
-            + "Human Future in Space\u{201D} (Random House, 1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by "
-            + "Democritus Properties, LLC. The video, \u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D} is the official one "
-            + "from the Carl Sagan estate\u{2019}s YouTube channel (carlsagandotcom), played by YouTube. The Pale Blue Dot "
-            + "photo, taken by Voyager 1 on 14 February 1990: NASA/JPL.", size: 11.5, color: .secondaryLabelColor))
+            size: 12)
+        page.addArrangedSubview(nasa)
+        page.setCustomSpacing(16 * s, after: nasa)
+
+        page.addArrangedSubview(header("Carl Sagan"))
+        let sagan = paragraph("His words are from \u{201C}Pale Blue Dot: A Vision of the Human Future in Space\u{201D} "
+            + "(Random House, 1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by Democritus Properties, LLC. "
+            + "The video, \u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D} is the official one from the Carl Sagan "
+            + "estate\u{2019}s YouTube channel (carlsagandotcom), played by YouTube. The Pale Blue Dot photo, taken by "
+            + "Voyager 1 on 14 February 1990: NASA/JPL.", size: 12)
+        page.addArrangedSubview(sagan)
+        page.setCustomSpacing(16 * s, after: sagan)
+
+        page.addArrangedSubview(header("Also"))
+        page.addArrangedSubview(paragraph("Weather by Open-Meteo.com. Maps by Apple. Best-guess locations by Claude, "
+            + "only when you ask. Zen mode\u{2019}s sounds are made on your Mac, with no recordings by anyone else. "
+            + "Spotify plays in your own Spotify app, from your own account.", size: 12))
     }
 
     // MARK: Tabs and the folded categories
@@ -960,7 +996,7 @@ final class SettingsPanel: NSVisualEffectView {
         let i = pages.indices.contains(i) ? i : 0
         Self.lastTab = i
         tabControl.selectedSegment = i
-        if i != pages.count - 1 { stopVideo() }   // the video plays only on About
+        if i != Self.aboutTab { stopVideo() }   // the video plays only on About
         for (n, page) in pages.enumerated() { page.isHidden = n != i }
     }
 

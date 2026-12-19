@@ -30,7 +30,7 @@ Pause has to be obvious both ways:
 
 ## Settings
 
-A frosted panel over the photo, in five tabs, so each part fits on a screen and is easy to find:
+A frosted panel over the photo, in six tabs, so each part fits on a screen and is easy to find:
 
 | Tab | What's in it |
 | --- | --- |
@@ -38,7 +38,8 @@ A frosted panel over the photo, in five tabs, so each part fits on a screen and 
 | Zen & Sound | Zen mode, its sound and volume, Play it outside Zen mode too, music from Spotify; under a thin line, Why Zen mode calms (Photos, Sounds, a caveat in small grey type, and two pill links: Read the research, How Zen mode works) |
 | Screen | Start automatically, Play for, the menu-bar button, clock, weather, fade the date, time and weather, sleep overnight, several displays |
 | Favorites | Export and Import ♥ Favorites, Hidden with 👎 |
-| About | Scrolls within the panel's height. The tagline, why Pale Blue exists, why "Pale Blue" (Voyager 1's pale blue dot, with Carl Sagan's words in the serif), Carl Sagan reading it (a small 16:9 poster beside the name's story, drawn like the logo, with a round glass ▶; a click puts YouTube's player in its place; ⤢ Full screen fills the screen with it, and Esc or its shrink button brings it back; Watch on YouTube under it), two pill links (Sagan's Pale Blue Dot at The Planetary Society, Voyager's photo at NASA; they open the browser and end the slideshow), credits |
+| About | Scrolls within the panel's height. The tagline, why Pale Blue exists, why "Pale Blue" (Voyager 1's pale blue dot, with Carl Sagan's words in the serif), Carl Sagan reading it (a small 16:9 poster beside the name's story, drawn like the logo, with a round glass ▶; a click puts YouTube's player in its place; ⤢ Full screen fills the screen with it, and Esc or its shrink button brings it back; Watch on YouTube under it), two pill links (Sagan's Pale Blue Dot at The Planetary Society, Voyager's photo at NASA; they open the browser and end the slideshow) |
+| Credits | Scrolls within the panel's height, like About. The tagline (“Made with care, free for everyone.”), who made Pale Blue (Scott Henson and Claude, an AI by Anthropic) and that it's freely available, then Photos (Unsplash; NASA's three sources, as NASA asks), Carl Sagan (his book, the estate's video, the Voyager photo) and Also (weather, maps, location guesses, sound, Spotify) |
 
 Every tab keeps the same height, so the panel doesn't jump when switching. Done (or Esc) closes it. The tab last used is remembered while the app runs.
 
