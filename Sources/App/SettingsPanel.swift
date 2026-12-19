@@ -1569,6 +1569,8 @@ private final class FlippedClipView: NSClipView {
 final class VideoPoster: NSView {
     var action: (() -> Void)?
 
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     override func mouseDown(with event: NSEvent) {}
     override func mouseUp(with event: NSEvent) {
         if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }

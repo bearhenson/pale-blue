@@ -14,6 +14,7 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 - The date, time and weather can fade away a few seconds after each new photo (Settings › Screen › Fade the date, time and weather), so the photo fills the screen.
 
 ### Fixed
+- The ✕ (and the other round buttons and links) work on the first click, even when Pale Blue opened on its own after the Mac sat idle. Before, the first click only brought Pale Blue to the front.
 - The controls now fade away a few seconds after you stop using the mouse or keyboard, even when the pointer is left resting on ‹, › or Play after a click.
 
 ## 2026-12-18
