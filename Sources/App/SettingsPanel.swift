@@ -743,13 +743,20 @@ final class SettingsPanel: NSVisualEffectView {
         videoBox.widthAnchor.constraint(equalToConstant: w).isActive = true
         videoBox.heightAnchor.constraint(equalToConstant: h).isActive = true
 
-        videoPoster.frame = NSRect(x: 0, y: 0, width: w, height: h)
-        videoPoster.autoresizingMask = [.width, .height]
+        // Pinned to the box with constraints: an autoresizing frame grew with
+        // the box from zero and put the ▶ in the poster's corner.
+        videoPoster.translatesAutoresizingMaskIntoConstraints = false
         videoPoster.action = { [weak self] in self?.playVideo() }
         videoPoster.setAccessibilityElement(true)
         videoPoster.setAccessibilityRole(.button)
         videoPoster.setAccessibilityLabel("Play Carl Sagan reading Pale Blue Dot, the official video, from YouTube")
         videoBox.addSubview(videoPoster)
+        NSLayoutConstraint.activate([
+            videoPoster.leadingAnchor.constraint(equalTo: videoBox.leadingAnchor),
+            videoPoster.trailingAnchor.constraint(equalTo: videoBox.trailingAnchor),
+            videoPoster.topAnchor.constraint(equalTo: videoBox.topAnchor),
+            videoPoster.bottomAnchor.constraint(equalTo: videoBox.bottomAnchor),
+        ])
 
         let play = PillButton(symbol: "play.fill", size: 15 * s, accessibility: "Play")
         play.action = { [weak self] in self?.playVideo() }
@@ -902,7 +909,7 @@ final class SettingsPanel: NSVisualEffectView {
         page.setCustomSpacing(18 * s, after: purpose)
 
         // The story of the name beside the video, so the video fits in view.
-        let story = paragraph("On 14 February 1990, at Carl Sagan\u{2019}s urging, Voyager 1 turned its camera back toward "
+        let story = paragraph("On \(Self.voyagerDay), at Carl Sagan\u{2019}s urging, Voyager 1 turned its camera back toward "
             + "home from about 6 billion kilometres (nearly 4 billion miles) away. Earth showed up as a speck less than "
             + "a pixel across, caught in a band of sunlight. Sagan called it the pale blue dot.", size: 12, width: 296)
 
@@ -953,35 +960,73 @@ final class SettingsPanel: NSVisualEffectView {
         let tagline = paragraph("Made with care, free for everyone.", font: italicSerif(18), color: paleBlue)
         page.addArrangedSubview(tagline)
         page.setCustomSpacing(8 * s, after: tagline)
-        let made = paragraph("Pale Blue was created by Scott Henson and Claude, an AI by Anthropic. "
-            + "It\u{2019}s made freely available, for anyone to enjoy.")
-        page.addArrangedSubview(made)
-        page.setCustomSpacing(16 * s, after: made)
+        page.addArrangedSubview(paragraph("Pale Blue was created by Scott Henson and Claude, an AI by Anthropic. "
+            + "It\u{2019}s made freely available, for anyone to enjoy."))
+        section(page, nil, [], links: [[
+            ("Claude", "https://www.anthropic.com/claude"),
+            ("Anthropic", "https://www.anthropic.com/"),
+        ]])
 
-        page.addArrangedSubview(header("Photos"))
-        page.addArrangedSubview(paragraph("From Unsplash and its photographers. Each photo names who took it and "
-            + "links to them.", size: 12))
-        let nasa = paragraph("The NASA pictures are NASA\u{2019}s own: the Astronomy Picture of the Day "
-            + "(apod.nasa.gov), the NASA Image and Video Library (images.nasa.gov), and the whole Earth from the NASA "
-            + "EPIC Team\u{2019}s camera on NOAA\u{2019}s DSCOVR satellite (epic.gsfc.nasa.gov). Each is credited on screen "
-            + "as NASA asks, and APOD pictures owned by others name their owner. NASA doesn\u{2019}t endorse Pale Blue.",
-            size: 12)
-        page.addArrangedSubview(nasa)
-        page.setCustomSpacing(16 * s, after: nasa)
+        section(page, "Photos", [
+            "From Unsplash and its photographers. Each photo names who took it and links to them.",
+            "The NASA pictures are NASA\u{2019}s own: the Astronomy Picture of the Day, the NASA Image and Video "
+                + "Library, and the whole Earth from the NASA EPIC Team\u{2019}s camera on NOAA\u{2019}s DSCOVR satellite. "
+                + "Each is credited on screen as NASA asks, and APOD pictures owned by others name their owner. "
+                + "NASA doesn\u{2019}t endorse Pale Blue.",
+        ], links: [
+            [("Unsplash", "https://unsplash.com/?utm_source=nature_frames&utm_medium=referral"), ("Astronomy Picture of the Day", "https://apod.nasa.gov/")],
+            [("NASA Image and Video Library", "https://images.nasa.gov/"), ("EPIC", "https://epic.gsfc.nasa.gov/"),
+             ("How NASA asks", "https://www.nasa.gov/nasa-brand-center/images-and-media/")],
+        ])
 
-        page.addArrangedSubview(header("Carl Sagan"))
-        let sagan = paragraph("His words are from \u{201C}Pale Blue Dot: A Vision of the Human Future in Space\u{201D} "
-            + "(Random House, 1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by Democritus Properties, LLC. "
-            + "The video, \u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D} is the official one from the Carl Sagan "
-            + "estate\u{2019}s YouTube channel (carlsagandotcom), played by YouTube. The Pale Blue Dot photo, taken by "
-            + "Voyager 1 on 14 February 1990: NASA/JPL.", size: 12)
-        page.addArrangedSubview(sagan)
-        page.setCustomSpacing(16 * s, after: sagan)
+        section(page, "Carl Sagan", [
+            "His words are from \u{201C}Pale Blue Dot: A Vision of the Human Future in Space\u{201D} (Random House, "
+                + "1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by Democritus Properties, LLC. The video, "
+                + "\u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D} is the official one from the Carl Sagan estate\u{2019}s "
+                + "YouTube channel (carlsagandotcom), played by YouTube. The Pale Blue Dot photo, taken by Voyager 1 on "
+                + "\(Self.voyagerDay): NASA/JPL.",
+        ], links: [[
+            ("The book", "https://www.penguinrandomhouse.com/books/159735/pale-blue-dot-by-carl-sagan/9780345376596/"),
+            ("The video", Self.videoPage),
+            ("The estate\u{2019}s channel", "https://www.youtube.com/@carlsagandotcom"),
+            ("Voyager\u{2019}s photo", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
+        ]])
 
-        page.addArrangedSubview(header("Also"))
-        page.addArrangedSubview(paragraph("Weather by Open-Meteo.com. Maps by Apple. Best-guess locations by Claude, "
-            + "only when you ask. Zen mode\u{2019}s sounds are made on your Mac, with no recordings by anyone else. "
-            + "Spotify plays in your own Spotify app, from your own account.", size: 12))
+        section(page, "Also", [
+            "Weather by Open-Meteo.com. Maps by Apple. Best-guess locations by Claude, only when you ask. Zen "
+                + "mode\u{2019}s sounds are made on your Mac, with no recordings by anyone else. Spotify plays in your "
+                + "own Spotify app, from your own account.",
+        ], links: [[
+            ("Open-Meteo", "https://open-meteo.com/"),
+            ("How Zen mode\u{2019}s sounds are made", "https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md"),
+        ]])
+    }
+
+    /// One part of Credits: a heading, its paragraphs, then rows of pill links
+    /// to what it credits (they open in the browser, like About's).
+    private func section(_ page: NSStackView, _ title: String?, _ texts: [String], links: [[(String, String)]]) {
+        if let title {
+            if let last = page.arrangedSubviews.last { page.setCustomSpacing(18 * s, after: last) }
+            page.addArrangedSubview(header(title))
+        }
+        for t in texts { page.addArrangedSubview(paragraph(t, size: 12)) }
+        for row in links {
+            let pills = linkPills(row)
+            page.addArrangedSubview(pills)
+            page.setCustomSpacing(6 * s, after: pills)
+        }
+    }
+
+    /// 14 February 1990, when Voyager 1 took the Pale Blue Dot photo, written
+    /// the way this Mac's language and region settings ask for.
+    static var voyagerDay: String {
+        let day = DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: TimeZone(identifier: "UTC"),
+                                 year: 1990, month: 2, day: 14, hour: 12).date ?? Date()
+        let f = DateFormatter()
+        f.dateStyle = .long
+        f.timeStyle = .none
+        f.timeZone = TimeZone(identifier: "UTC")
+        return f.string(from: day)
     }
 
     // MARK: Tabs and the folded categories
