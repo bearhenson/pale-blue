@@ -256,6 +256,21 @@ final class TextLink: NSView {
     override func accessibilityPerformPress() -> Bool { action?(); return true }
 }
 
+/// Calls back when the pointer enters or leaves a view that isn't a
+/// PillButton (the date, time and weather), for its hover tip.
+final class HoverWatch: NSResponder {
+    private let callback: (Bool) -> Void
+    init(_ view: NSView, _ callback: @escaping (Bool) -> Void) {
+        self.callback = callback
+        super.init()
+        view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                            owner: self, userInfo: nil))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func mouseEntered(with event: NSEvent) { callback(true) }
+    override func mouseExited(with event: NSEvent) { callback(false) }
+}
+
 /// The weather in the corner: one click target that switches °F and °C.
 final class WeatherCorner: NSStackView {
     var action: (() -> Void)?
@@ -730,7 +745,7 @@ final class SlideshowView: NSView {
         gear.action = { [weak self] in self?.toggleSettings() }
         gear.tip = HowToPanel.tip("gearshape")
         helpButton.action = { [weak self] in self?.toggleHowTo() }
-        helpButton.tip = HowToPanel.tip("questionmark")
+        helpButton.tip = "How to use Pale Blue: a short guide to what each button and key does (?)"
         saveButton.action = { [weak self] in self?.saveCurrent() }
         saveButton.tip = HowToPanel.tip("arrow.down.to.line")
         heartButton.action = { [weak self] in self?.toggleFavorite() }
@@ -797,8 +812,18 @@ final class SlideshowView: NSView {
         tipPill.isHidden = true
         addSubview(tipPill)
         for b in [gear, helpButton, saveButton, heartButton, notForMeButton, pauseButton, prevButton, nextButton, closeButton] {
-            b.onHover = { [weak self] b, on in self?.hoverTip(b, on) }
+            b.onHover = { [weak self] b, on in self?.hoverTip(b, b.tip, on) }
         }
+        hoverWatches = [
+            HoverWatch(clockLabel) { [weak self] on in
+                guard let self else { return }
+                self.hoverTip(self.clockLabel, Self.cornerTip, on)
+            },
+            HoverWatch(weatherRow) { [weak self] on in
+                guard let self else { return }
+                self.hoverTip(self.weatherRow, self.weatherTip, on)
+            },
+        ]
 
         statusLabel.attributedStringValue = Style.text("", font: .systemFont(ofSize: 18 * s))
         statusLabel.alignment = .center
@@ -1445,18 +1470,27 @@ final class SlideshowView: NSView {
 
     /// Shows the button's tip after a moment's hover: left of the buttons on
     /// the right, right of ✕, above ‹ ❚❚ ›. Hidden on exit, click or fade.
-    private func hoverTip(_ b: PillButton, _ on: Bool) {
+    private var hoverWatches: [HoverWatch] = []
+    private var weatherTip: String?
+    private static let cornerTip = "Turn the date, time and weather on or off, and choose how long they stay, in Settings › Screen."
+
+    private func hoverTip(_ b: NSView, _ tip: String?, _ on: Bool) {
         tipWork?.cancel()
         tipPill.isHidden = true
-        guard on, let tip = b.tip, !tip.isEmpty else { return }
+        guard on, let tip, !tip.isEmpty else { return }
         let work = DispatchWorkItem { [weak self, weak b] in
-            guard let self, let b, b.alphaValue > 0, !b.isHidden else { return }
+            // Only over something on screen: not faded out, nor inside a faded stack.
+            guard let self, let b,
+                  sequence(first: b, next: { $0.superview }).allSatisfy({ $0.alphaValue > 0 && !$0.isHidden }) else { return }
             self.tipLabel.attributedStringValue = Style.text(tip, font: .systemFont(ofSize: 13 * self.s, weight: .medium))
             let size = self.tipPill.fittingSize
             let f = b.convert(b.bounds, to: self)
             let gap = 10 * self.s
             var o: CGPoint
-            if f.midX > self.bounds.width * 0.7 {
+            let low = self.isFlipped ? f.maxY > self.bounds.height * 0.75 : f.minY < self.bounds.height * 0.25
+            if low {   // the date, time and weather: above, lined up on the right
+                o = CGPoint(x: f.maxX - size.width, y: self.isFlipped ? f.minY - gap - size.height : f.maxY + gap)
+            } else if f.midX > self.bounds.width * 0.7 {
                 o = CGPoint(x: f.minX - gap - size.width, y: f.midY - size.height / 2)
             } else if f.midX < self.bounds.width * 0.3 {
                 o = CGPoint(x: f.maxX + gap, y: f.midY - size.height / 2)
@@ -1555,7 +1589,7 @@ final class SlideshowView: NSView {
             text.append(Style.text("  " + words, font: .systemFont(ofSize: 15 * s, weight: .medium), alpha: 0.85, kern: 0.3))
         }
         weatherLabel.attributedStringValue = text
-        weatherRow.toolTip = "Weather now in \(now.place), from Open-Meteo.com. Click for the forecast in the Weather app"
+        weatherTip = "Weather now in \(now.place), from Open-Meteo.com. Click for the forecast in the Weather app. " + Self.cornerTip
         weatherRow.isHidden = false
     }
 
