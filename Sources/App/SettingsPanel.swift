@@ -960,61 +960,94 @@ final class SettingsPanel: NSVisualEffectView {
         let tagline = paragraph("Made with care, free for everyone.", font: italicSerif(18), color: paleBlue)
         page.addArrangedSubview(tagline)
         page.setCustomSpacing(8 * s, after: tagline)
-        page.addArrangedSubview(paragraph("Pale Blue was created by Scott Henson and Claude, an AI by Anthropic. "
-            + "It\u{2019}s made freely available, for anyone to enjoy."))
-        section(page, nil, [], links: [[
-            ("Claude", "https://www.anthropic.com/claude"),
-            ("Anthropic", "https://www.anthropic.com/"),
-        ]])
+        // Each credited name links to it, in the text (as on the website).
+        // A part is plain text, or (text, address) for a link.
+        page.addArrangedSubview(linked([
+            "Pale Blue was created by Scott Henson and ", ("Claude", "https://www.anthropic.com/claude"),
+            ", an AI by ", ("Anthropic", "https://www.anthropic.com/"),
+            ". It\u{2019}s made freely available, for anyone to enjoy.",
+        ], size: 12.5))
 
         section(page, "Photos", [
-            "From Unsplash and its photographers. Each photo names who took it and links to them.",
-            "The NASA pictures are NASA\u{2019}s own: the Astronomy Picture of the Day, the NASA Image and Video "
-                + "Library, and the whole Earth from the NASA EPIC Team\u{2019}s camera on NOAA\u{2019}s DSCOVR satellite. "
-                + "Each is credited on screen as NASA asks, and APOD pictures owned by others name their owner. "
-                + "NASA doesn\u{2019}t endorse Pale Blue.",
-        ], links: [
-            [("Unsplash", "https://unsplash.com/?utm_source=nature_frames&utm_medium=referral"), ("Astronomy Picture of the Day", "https://apod.nasa.gov/")],
-            [("NASA Image and Video Library", "https://images.nasa.gov/"), ("EPIC", "https://epic.gsfc.nasa.gov/"),
-             ("How NASA asks", "https://www.nasa.gov/nasa-brand-center/images-and-media/")],
+            ["From ", ("Unsplash", "https://unsplash.com/?utm_source=nature_frames&utm_medium=referral"),
+             " and its photographers. Each photo names who took it and links to them."],
+            ["The NASA pictures are NASA\u{2019}s own: the ", ("Astronomy Picture of the Day", "https://apod.nasa.gov/"),
+             ", the ", ("NASA Image and Video Library", "https://images.nasa.gov/"),
+             ", and the whole Earth from the NASA EPIC Team\u{2019}s camera on NOAA\u{2019}s DSCOVR satellite (",
+             ("EPIC", "https://epic.gsfc.nasa.gov/"), "). Each is credited on screen as ",
+             ("NASA asks", "https://www.nasa.gov/nasa-brand-center/images-and-media/"),
+             ", and APOD pictures owned by others name their owner. NASA doesn\u{2019}t endorse Pale Blue."],
         ])
 
         section(page, "Carl Sagan", [
-            "His words are from \u{201C}Pale Blue Dot: A Vision of the Human Future in Space\u{201D} (Random House, "
-                + "1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by Democritus Properties, LLC. The video, "
-                + "\u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D} is the official one from the Carl Sagan estate\u{2019}s "
-                + "YouTube channel (carlsagandotcom), played by YouTube. The Pale Blue Dot photo, taken by Voyager 1 on "
-                + "\(Self.voyagerDay): NASA/JPL.",
-        ], links: [[
-            ("The book", "https://www.penguinrandomhouse.com/books/159735/pale-blue-dot-by-carl-sagan/9780345376596/"),
-            ("The video", Self.videoPage),
-            ("The estate\u{2019}s channel", "https://www.youtube.com/@carlsagandotcom"),
-            ("Voyager\u{2019}s photo", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
-        ]])
+            ["His words are from ",
+             ("\u{201C}Pale Blue Dot: A Vision of the Human Future in Space\u{201D}",
+              "https://www.penguinrandomhouse.com/books/159735/pale-blue-dot-by-carl-sagan/9780345376596/"),
+             " (Random House, 1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by Democritus Properties, LLC. The video, ", ("\u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D}", Self.videoPage),
+             " is the official one from the Carl Sagan estate\u{2019}s ",
+             ("YouTube channel", "https://www.youtube.com/@carlsagandotcom"), ", played by YouTube. The ",
+             ("Pale Blue Dot photo", "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"),
+             ", taken by Voyager 1 on \(Self.voyagerDay): NASA/JPL."],
+        ])
 
         section(page, "Also", [
-            "Weather by Open-Meteo.com. Maps by Apple. Best-guess locations by Claude, only when you ask. Zen "
-                + "mode\u{2019}s sounds are made on your Mac, with no recordings by anyone else. Spotify plays in your "
-                + "own Spotify app, from your own account.",
-        ], links: [[
-            ("Open-Meteo", "https://open-meteo.com/"),
-            ("How Zen mode\u{2019}s sounds are made", "https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md"),
-        ]])
+            ["Weather by ", ("Open-Meteo.com", "https://open-meteo.com/"),
+             ". Maps by Apple. Best-guess locations by Claude, only when you ask. Zen mode\u{2019}s sounds are made on your Mac, with no recordings by anyone else (",
+             ("how", "https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md"),
+             "). Spotify plays in your own Spotify app, from your own account."],
+        ])
     }
 
-    /// One part of Credits: a heading, its paragraphs, then rows of pill links
-    /// to what it credits (they open in the browser, like About's).
-    private func section(_ page: NSStackView, _ title: String?, _ texts: [String], links: [[(String, String)]]) {
-        if let title {
-            if let last = page.arrangedSubviews.last { page.setCustomSpacing(18 * s, after: last) }
-            page.addArrangedSubview(header(title))
+    /// A part of a linked paragraph: plain text, or (text, address) for a link.
+    private typealias Part = Any
+
+    /// One part of Credits: a heading, then its paragraphs.
+    private func section(_ page: NSStackView, _ title: String, _ paragraphs: [[Part]]) {
+        if let last = page.arrangedSubviews.last { page.setCustomSpacing(18 * s, after: last) }
+        page.addArrangedSubview(header(title))
+        for p in paragraphs { page.addArrangedSubview(linked(p)) }
+    }
+
+    /// A paragraph with links in the text, 600 points wide. A click on a link
+    /// goes through `onOpen`, like About's links (the browser opens and the
+    /// slideshow ends); see `textView(_:clickedOnLink:at:)`.
+    private func linked(_ parts: [Part], size: CGFloat = 12) -> NSView {
+        let font = NSFont.systemFont(ofSize: size * s)
+        let text = NSMutableAttributedString()
+        for part in parts {
+            if let pair = part as? (String, String) {
+                let (t, address) = pair
+                var a: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
+                if let url = URL(string: address) { a[.link] = url; a[.toolTip] = address }
+                text.append(NSAttributedString(string: t, attributes: a))
+            } else if let t = part as? String {
+                text.append(NSAttributedString(string: t, attributes: [.font: font, .foregroundColor: NSColor.white]))
+            }
         }
-        for t in texts { page.addArrangedSubview(paragraph(t, size: 12)) }
-        for row in links {
-            let pills = linkPills(row)
-            page.addArrangedSubview(pills)
-            page.setCustomSpacing(6 * s, after: pills)
+        let width = 600 * s
+        let tv = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: 20))
+        tv.isEditable = false
+        tv.isSelectable = true
+        tv.drawsBackground = false
+        tv.textContainerInset = .zero
+        tv.textContainer?.lineFragmentPadding = 0
+        tv.textContainer?.containerSize = NSSize(width: width, height: .greatestFiniteMagnitude)
+        tv.linkTextAttributes = [
+            .foregroundColor: NSColor(srgbRed: 0xA9 / 255, green: 0xD4 / 255, blue: 0xF5 / 255, alpha: 1),
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+            .cursor: NSCursor.pointingHand,
+        ]
+        tv.textStorage?.setAttributedString(text)
+        tv.delegate = self
+        var height: CGFloat = 20
+        if let lm = tv.layoutManager, let tc = tv.textContainer {
+            lm.ensureLayout(for: tc)
+            height = ceil(lm.usedRect(for: tc).height)
         }
+        tv.translatesAutoresizingMaskIntoConstraints = false
+        tv.widthAnchor.constraint(equalToConstant: width).isActive = true
+        tv.heightAnchor.constraint(equalToConstant: height).isActive = true
+        return tv
     }
 
     /// 14 February 1990, when Voyager 1 took the Pale Blue Dot photo, written
@@ -1626,5 +1659,15 @@ final class VideoOverlay: NSView {
     override func cancelOperation(_ sender: Any?) { onClose?() }
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 53 { onClose?() }   // Esc, also when the player has the keys
+    }
+}
+
+/// Credits' links open through `onOpen`, like the other links in Settings.
+extension SettingsPanel: NSTextViewDelegate {
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let url = (link as? URL) ?? (link as? String).flatMap({ URL(string: $0) }) else { return false }
+        commit()
+        onOpen?(url)
+        return true
     }
 }
