@@ -7,6 +7,9 @@ The owner isn't a Swift developer. So:
 - Explain what you changed in plain language, briefly, and say how to try it (usually `./install.sh`, then open Pale Blue).
 - Prefer small, focused changes. One feature or fix per branch and pull request.
 
+## How to write code: Ponytail
+`AGENTS.md` holds the Ponytail rules ([github.com/DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail), MIT license): solve the whole problem with the least new code, reuse what's already here, add nothing nobody asked for, and end each reply with what you skipped and any risk. Read it and follow it for every code change. Where it and this file differ, this file wins: the README, CHANGELOG, decision records and Notion steps below are part of finishing a change, never "extra". Don't edit `AGENTS.md` except to update it from Ponytail.
+
 ## The name
 Pale Blue was called **Nature Frames** until December 2026 (repos were `nature-frames` and `nature-frames-web`). Some invisible identifiers keep the old name on purpose, so settings, Favorites and links carry over: the defaults domain and bundle IDs `local.natureframes` and `local.natureframes.idle`, `utm_source=nature_frames`, the Favorites format `nature-frames-favorites`, and the `NatureFrames…` notification names. Don't rename them. `Sources/App/Rebrand.swift` moves the old Application Support and Caches folders to "Pale Blue" on first launch. Logo files and rules: `BRAND.md` and `brand/`; the app icon is `Resources/AppIcon.icns`.
 
