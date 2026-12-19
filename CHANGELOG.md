@@ -6,6 +6,7 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 
 ### Added
 - Settings › About plays Carl Sagan reading Pale Blue Dot (the official video) right in place, small beside the story, with a Full screen button to see it bigger.
+- The Sagan video starts with captions off, and About's credits now name the sources of Carl Sagan's words, the video and the Pale Blue Dot photo.
 - Settings › Zen & Sound explains why Zen mode calms: which photos and sounds it picks and what the research says, with links to the full research.
 - An About tab in Settings: why Pale Blue exists, how the name comes from Carl Sagan's "pale blue dot", and links to his words and Voyager's photo, as on the website.
 - The date, time and weather can fade away a few seconds after each new photo (Settings › Screen › Fade the date, time and weather), so the photo fills the screen.

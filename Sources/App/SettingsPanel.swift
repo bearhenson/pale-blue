@@ -827,13 +827,29 @@ final class SettingsPanel: NSVisualEffectView {
         web.autoresizingMask = [.width, .height]
         // YouTube's privacy-enhanced player. The page is given the website's
         // address, as YouTube wants to know which site the player is on.
-        // No full-screen button: the slideshow already fills the screen.
+        // No YouTube full-screen button: Pale Blue's own Full screen does it.
+        // Captions start off: cc_load_policy=3 asks for that, and once the
+        // player says it's playing, the script unloads its captions (once,
+        // so the CC button still turns them on), as the website does.
         let html = """
             <!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden">
-            <iframe src="https://www.youtube-nocookie.com/embed/GO5FwsblpT8?autoplay=1&rel=0&playsinline=1&fs=0"
+            <iframe id="v" src="https://www.youtube-nocookie.com/embed/GO5FwsblpT8?autoplay=1&rel=0&playsinline=1&fs=0&cc_load_policy=3&enablejsapi=1&origin=https%3A%2F%2Fbearhenson.github.io"
               style="position:fixed;inset:0;width:100%;height:100%;border:0"
               allow="autoplay; encrypted-media; picture-in-picture"
               referrerpolicy="strict-origin-when-cross-origin" title="Carl Sagan's Pale Blue Dot"></iframe>
+            <script>
+            const f = document.getElementById("v"); let done = false;
+            f.onload = () => f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "sagan" }), "*");
+            addEventListener("message", (e) => {
+              if (e.source !== f.contentWindow || typeof e.data !== "string" || done) return;
+              let m; try { m = JSON.parse(e.data); } catch { return; }
+              const state = m.event === "onStateChange" ? m.info : (m.info && m.info.playerState);
+              if (state !== 1) return;
+              done = true;
+              const off = () => f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "unloadModule", args: ["captions"] }), "*");
+              off(); setTimeout(off, 1000);
+            });
+            </script>
             </body></html>
             """
         web.loadHTMLString(html, baseURL: URL(string: "https://bearhenson.github.io/pale-blue-web/"))
@@ -920,6 +936,11 @@ final class SettingsPanel: NSVisualEffectView {
         page.addArrangedSubview(header("Credits"))
         page.addArrangedSubview(paragraph("Photos from Unsplash and NASA. Weather by Open-Meteo.com. Maps by Apple. "
             + "Best-guess locations by Claude, only when you ask.", size: 11.5, color: .secondaryLabelColor))
+        page.addArrangedSubview(paragraph("Carl Sagan\u{2019}s words are from \u{201C}Pale Blue Dot: A Vision of the "
+            + "Human Future in Space\u{201D} (Random House, 1994), copyright \u{00A9} 1994 by Carl Sagan, \u{00A9} 2006 by "
+            + "Democritus Properties, LLC. The video, \u{201C}Carl Sagan\u{2019}s Pale Blue Dot,\u{201D} is the official one "
+            + "from the Carl Sagan estate\u{2019}s YouTube channel (carlsagandotcom), played by YouTube. The Pale Blue Dot "
+            + "photo, taken by Voyager 1 on 14 February 1990: NASA/JPL.", size: 11.5, color: .secondaryLabelColor))
     }
 
     // MARK: Tabs and the folded categories
