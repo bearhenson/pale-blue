@@ -40,6 +40,7 @@ final class PillButton: NSView {
     private var tracking: NSTrackingArea?
     private let round: Bool
     private var icon: NSImageView?
+    private var iconX: NSLayoutConstraint?
     private let size: CGFloat
 
     /// `arrow` adds ↗ after a title, for links that open the browser.
@@ -68,9 +69,11 @@ final class PillButton: NSView {
         addSubview(content)
         if round {
             let side = size * 2.7
+            let x = content.centerXAnchor.constraint(equalTo: centerXAnchor)
+            iconX = x
             NSLayoutConstraint.activate([
                 widthAnchor.constraint(equalToConstant: side), heightAnchor.constraint(equalToConstant: side),
-                content.centerXAnchor.constraint(equalTo: centerXAnchor),
+                x,
                 content.centerYAnchor.constraint(equalTo: centerYAnchor),
             ])
         } else {
@@ -95,6 +98,10 @@ final class PillButton: NSView {
         icon?.image = NSImage(systemSymbolName: name, accessibilityDescription: accessibility)?
             .withSymbolConfiguration(cfg)
         icon?.contentTintColor = tint
+        // A ▶ looks off to the left when its box is centred (most of its
+        // weight is on the flat side), so it moves right a little, as in
+        // video players and on the website.
+        iconX?.constant = name.hasPrefix("play") ? size * 0.25 : 0
         setAccessibilityLabel(accessibility)
     }
 
