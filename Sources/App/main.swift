@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // photos even during the sleep hours.
         Bedtime.shared.start(awake: CommandLine.arguments.contains("--now"))
         Weather.shared.start()   // only when a place is set in Settings
+        NotionFavorites.shared.catchUp()  // only with NOTION_TOKEN in .env
         ZenAudio.shared.update() // the Zen sound, when Zen mode has one
         // While macOS asks (once) whether Pale Blue may control Spotify,
         // the slideshow steps down a level so the question shows on top.
