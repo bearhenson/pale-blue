@@ -11,6 +11,7 @@ Short notes on the big choices in Pale Blue: what we decided, why, and what it c
 | 0005 | `0005-close-button.md`: a ✕ close button as well as Esc | Accepted |
 | 0006 | `0006-sagan-video-youtube-player.md`: play Carl Sagan's Pale Blue Dot video with YouTube's own player | Accepted |
 | 0007 | `0007-ponytail-coding-rules.md`: follow the Ponytail coding rules in `AGENTS.md` | Accepted |
+| 0008 | `0008-favorites-to-notion.md`: send ♥ Favorites to Notion with the app's own Notion key | Accepted |
 
 ## Writing a new one
 

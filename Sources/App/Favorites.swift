@@ -68,6 +68,7 @@ final class Favorites {
                                  added: Date().timeIntervalSince1970, json: photo.json), at: 0)
             if entries.count > Self.limit { entries.removeLast(entries.count - Self.limit) }
             on = true
+            NotionFavorites.shared.add(photo)
         }
         save()
         NotificationCenter.default.post(name: Self.changed, object: nil)

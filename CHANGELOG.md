@@ -2,6 +2,11 @@
 
 Changes people can see, newest first. Pale Blue is built from `main` with no version numbers, so entries are grouped by the day they were merged, in the [Keep a Changelog](https://keepachangelog.com) style. When you merge a change people will notice, add a line under today's date (start the section if it isn't there).
 
+## 2026-12-20
+
+### Added
+- Every photo you ♥ is added to your Pale Blue Favorites database in Notion by itself, with its image, credit, category, place and links (needs `NOTION_TOKEN` in `.env`). Favorites from before are sent the next time Pale Blue opens, and none is added twice.
+
 ## 2026-12-19
 
 ### Added
