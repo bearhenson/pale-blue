@@ -1930,7 +1930,8 @@ final class SlideshowView: NSView {
             return
         }
         if settingsPanel != nil { toggleSettings() }
-        let panel = HowToPanel(scale: s)
+        let panel = HowToPanel(scale: s, availableSize: bounds.size)
+        panel.onOpen = { [weak self] url in self?.onOpen?(url) }
         panel.onClose = { [weak self] in self?.toggleHowTo() }
         panel.translatesAutoresizingMaskIntoConstraints = false
         panel.alphaValue = 0
@@ -1940,6 +1941,7 @@ final class SlideshowView: NSView {
             panel.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
         howToPanel = panel
+        panel.focusTabs()
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.3
             panel.animator().alphaValue = 1
@@ -2044,8 +2046,8 @@ final class SlideshowView: NSView {
             return
         }
         if howToPanel != nil {
-            // Esc, Return or ? close the guide (Esc doesn't close Pale Blue here).
-            if event.keyCode == Key.esc || event.keyCode == Key.ret || event.characters == "?" { toggleHowTo() }
+            // Esc or ? close the guide, leaving the slideshow open.
+            if event.keyCode == Key.esc || event.characters == "?" { toggleHowTo() }
             return
         }
         switch event.keyCode {
@@ -2061,4 +2063,41 @@ final class SlideshowView: NSView {
     }
 
     override func resetCursorRects() { addCursorRect(bounds, cursor: .arrow) }
+}
+
+extension Style {
+    /// A wrapping paragraph for the About tab and Zen mode's "why". `lead`
+    /// starts it in semibold, such as "Photos:".
+    static func panelParagraph(_ s: CGFloat, _ text: String, lead: String? = nil, size: CGFloat = 12.5, font: NSFont? = nil,
+                           color: NSColor = .white, width: CGFloat = 600) -> NSTextField {
+        let f = NSTextField(wrappingLabelWithString: text)
+        let base = font ?? .systemFont(ofSize: size * s)
+        f.font = base
+        f.textColor = color
+        if let lead {
+            let text = NSMutableAttributedString(string: lead + " ", attributes: [
+                .font: NSFont.systemFont(ofSize: base.pointSize, weight: .semibold), .foregroundColor: color])
+            text.append(NSAttributedString(string: f.stringValue, attributes: [.font: base, .foregroundColor: color]))
+            f.attributedStringValue = text
+        }
+        f.isSelectable = false
+        f.preferredMaxLayoutWidth = width * s
+        f.widthAnchor.constraint(equalToConstant: width * s).isActive = true
+        return f
+    }
+
+    /// A row of link pills. They open the browser, which ends the slideshow,
+    /// as the credit's links do.
+    static func panelLinkPills(_ s: CGFloat, _ links: [(String, String)], open: @escaping (URL) -> Void) -> NSStackView {
+        let row = NSStackView()
+        row.spacing = 8 * s
+        for (text, address) in links {
+            guard let url = URL(string: address) else { continue }
+            let b = PillButton(title: text, size: 12 * s, accessibility: text)
+            b.toolTip = address
+            b.action = { open(url) }
+            row.addArrangedSubview(b)
+        }
+        return row
+    }
 }

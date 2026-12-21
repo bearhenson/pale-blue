@@ -1,6 +1,6 @@
 # Pale Blue design
 
-How Pale Blue looks and behaves on screen, as of 18 December 2026. The logo, colours and type for the brand are in `BRAND.md`; what each feature does is in `README.md`; how the code fits together is in `ARCHITECTURE.md`. The website follows the same design (its own `DESIGN.md` covers touch and small screens).
+How Pale Blue looks and behaves on screen. The logo, colours and type for the brand are in `BRAND.md`; what each feature does is in `README.md`; how the code fits together is in `ARCHITECTURE.md`. The website follows the same design (its own `DESIGN.md` covers touch and small screens).
 
 ## Principles
 
@@ -24,7 +24,13 @@ The ✕, ‹ ▶ › and the right-hand column show and fade together with the m
 
 ## How to use Pale Blue
 
-The guide (? button or key, and once on the first launch, on the main display) is a dark panel like Settings, in the middle: a title in the serif, one line on how the controls hide, then two folding parts with a chevron, folded each time it opens: **The buttons** (each button's own icon in a small round chip, its name in bold, what it does) and **Keyboard and mouse**. Each icon sits in the middle of its chip. Got it, Esc, Return, ? or a click outside closes it. It matches the website's.
+The **?** button or key opens the guide. It also opens on the main display on first launch. The title, tabs and **Done** stay in place while the selected page scrolls. Done, Escape or a click outside returns to the slideshow.
+
+| Tab | What’s in it |
+| --- | --- |
+| Guide | The buttons open first, with Keyboard and mouse available underneath. |
+| About | Scrolls within the panel's height. The tagline, why Pale Blue exists, why "Pale Blue" (Voyager 1's pale blue dot, with Carl Sagan's words in the serif), Carl Sagan reading it (a small 16:9 poster beside the name's story, drawn like the logo, with a round glass ▶; a click puts YouTube's player in its place; ⤢ Full screen fills the screen with it, and Esc or its shrink button brings it back; Watch on YouTube under it), two pill links (Sagan's Pale Blue Dot at The Planetary Society, Voyager's photo at NASA; they open the browser and end the slideshow) |
+| Credits | Scrolls within the panel's height, like About. The tagline (“Made with care, free for everyone.”), who made Pale Blue (Scott Henson with Claude Code from Anthropic and CODEX from OpenAI) and that it's freely available, then Photos (Unsplash; NASA's three sources, as NASA asks), Carl Sagan (his book, the estate's video, the Voyager photo) and Also (weather, maps, location guesses, sound, Spotify), with a link on every name it credits, in the text, as on the website. Dates follow the Mac's language and region settings |
 
 Hover tips: resting the pointer on a round button for half a second shows its line from the guide (its name and words, no icon) in a small dark pill: left of the right-hand column, right of ✕, above ‹ ❚❚ ›. The slideshow draws it itself, because macOS tooltips sit below its screen-saver window. It goes when the pointer leaves, on a click, or when the controls fade.
 
@@ -36,7 +42,7 @@ Pause has to be obvious both ways:
 
 ## Settings
 
-A frosted panel over the photo, in six tabs, so each part fits on a screen and is easy to find:
+A frosted panel over the photo, in four tabs, so each part fits on a screen and is easy to find:
 
 | Tab | What's in it |
 | --- | --- |
@@ -44,8 +50,6 @@ A frosted panel over the photo, in six tabs, so each part fits on a screen and i
 | Zen & Sound | Zen mode, its sound and volume, Play it outside Zen mode too, music from Spotify; under a thin line, Why Zen mode calms (Photos, Sounds, a caveat in small grey type, and two pill links: Read the research, How Zen mode works) |
 | Screen | Start automatically, Play for, the menu-bar button, clock, weather, fade the date, time and weather, sleep overnight, several displays |
 | Favorites | Export and Import ♥ Favorites, Hidden with 👎 |
-| About | Scrolls within the panel's height. The tagline, why Pale Blue exists, why "Pale Blue" (Voyager 1's pale blue dot, with Carl Sagan's words in the serif), Carl Sagan reading it (a small 16:9 poster beside the name's story, drawn like the logo, with a round glass ▶; a click puts YouTube's player in its place; ⤢ Full screen fills the screen with it, and Esc or its shrink button brings it back; Watch on YouTube under it), two pill links (Sagan's Pale Blue Dot at The Planetary Society, Voyager's photo at NASA; they open the browser and end the slideshow) |
-| Credits | Scrolls within the panel's height, like About. The tagline (“Made with care, free for everyone.”), who made Pale Blue (Scott Henson and Claude, an AI by Anthropic) and that it's freely available, then Photos (Unsplash; NASA's three sources, as NASA asks), Carl Sagan (his book, the estate's video, the Voyager photo) and Also (weather, maps, location guesses, sound, Spotify), with a link on every name it credits, in the text, as on the website. Dates follow the Mac's language and region settings |
 
 Every tab keeps the same height, so the panel doesn't jump when switching. Done (or Esc) closes it. The tab last used is remembered while the app runs.
 
@@ -65,3 +69,7 @@ Every tab keeps the same height, so the panel doesn't jump when switching. Done 
 ## Keeping the Mac app and the website alike
 
 The two share this design: the same controls in the same places, the same Settings tabs, the same words. Where they differ, it's because of the platform: the Mac has ✕, the menu-bar button and Spotify; the website has touch gestures, the Home Screen app and phone-sized layouts. Change both together, and note any gap in the Parity section of `ROADMAP.md`.
+
+## Design verification
+
+The AppKit guide moves About and Credits under **?** to match the website. The app builds, and an isolated AppKit check rendered all three tabs at 1280 × 800 and 640 × 420, confirmed that the active page can scroll, and exercised Done. The Credits check confirmed the four collaborator links and their URL callbacks. Review the native slideshow entry point, both reading tabs, the Sagan player and its full-screen return, then confirm Escape returns to the slideshow. VoiceOver and external video playback require a live Mac session.
