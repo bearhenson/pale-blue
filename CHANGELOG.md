@@ -2,6 +2,13 @@
 
 Changes people can see, newest first. Pale Blue is built from `main` with no version numbers, so entries are grouped by the day they were merged, in the [Keep a Changelog](https://keepachangelog.com) style. When you merge a change people will notice, add a line under today's date (start the section if it isn't there).
 
+## Unreleased
+
+### Added
+
+- Mac source-install instructions for Claude Code and Codex, with a setup prompt, key handling, troubleshooting and contributor guidance.
+- MIT license for Pale Blue's source code, credited to Scott Henson; third-party material keeps its own terms.
+
 ## 2026-12-21
 
 ### Changed
