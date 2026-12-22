@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Spotify.shared.stop()
         views.forEach { $0.stop() }
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = 0.4
+            ctx.duration = Motion.time(0.4)
             windows.forEach { $0.animator().alphaValue = 0 }
         }, completionHandler: { NSApp.terminate(nil) })
     }

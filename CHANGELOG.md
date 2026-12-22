@@ -9,6 +9,14 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 - Mac source-install instructions for Claude Code and Codex, with a setup prompt, key handling, troubleshooting and contributor guidance.
 - MIT license for Pale Blue's source code, credited to Scott Henson; third-party material keeps its own terms.
 
+## 2026-12-22
+
+### Added
+- Pale Blue follows the Mac's Reduce motion setting (System Settings › Accessibility), as the website does: photos hold still and change at once, and the controls appear without fading.
+
+### Changed
+- The buttons, links and notes on the photo have a darker see-through fill, the same as the website's, so they're easier to read over bright photos.
+
 ## 2026-12-21
 
 ### Changed

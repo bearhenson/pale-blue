@@ -31,6 +31,17 @@ enum Style {
         l.maximumNumberOfLines = 1
         return l
     }
+
+    /// The dark see-through fill behind buttons, pills and tips, the same as
+    /// the website's `--glass`.
+    static let glass = NSColor.black.withAlphaComponent(0.62)
+}
+
+/// The Mac's Reduce motion setting (System Settings › Accessibility): photos
+/// hold still and change at once, and controls appear without fading.
+enum Motion {
+    static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static func time(_ seconds: TimeInterval) -> TimeInterval { reduced ? 0 : seconds }
 }
 
 // MARK: - Pill button (links, the settings gear and the save button)
@@ -147,8 +158,8 @@ final class PillButton: NSView {
     }
 
     private func setHover(_ on: Bool) {
-        layer?.backgroundColor = NSColor.black.withAlphaComponent(on ? 0.45 : 0.28).cgColor
-        layer?.borderColor = NSColor.white.withAlphaComponent(on ? 0.75 : 0.35).cgColor
+        layer?.backgroundColor = (on ? NSColor.black.withAlphaComponent(0.75) : Style.glass).cgColor
+        layer?.borderColor = NSColor.white.withAlphaComponent(on ? 0.75 : 0.18).cgColor
     }
 
     override func updateTrackingAreas() {
@@ -489,7 +500,7 @@ final class CreditView: NSView {
                         map.image = image
                         map.alphaValue = 0
                         map.isHidden = false
-                        NSAnimationContext.runAnimationGroup { $0.duration = 0.5; map.animator().alphaValue = 1 }
+                        NSAnimationContext.runAnimationGroup { $0.duration = Motion.time(0.5); map.animator().alphaValue = 1 }
                     }
                 }
                 if let lat = place.latitude, let lng = place.longitude {
@@ -537,7 +548,7 @@ final class CreditView: NSView {
 
     func setLinksVisible(_ on: Bool, duration: TimeInterval) {
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = duration
+            ctx.duration = Motion.time(duration)
             linkRow.animator().alphaValue = on ? 1 : 0
         }
     }
@@ -724,7 +735,7 @@ final class SlideshowView: NSView {
         // Top-right: close hint and ?, with the gear, save, ♥ and 👎 below.
         func pill(_ label: NSTextField, into p: NSView) {
             p.wantsLayer = true
-            p.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.38).cgColor
+            p.layer?.backgroundColor = Style.glass.cgColor
             p.layer?.cornerRadius = 13 * s
             p.layer?.cornerCurve = .continuous
             label.translatesAutoresizingMaskIntoConstraints = false
@@ -800,7 +811,7 @@ final class SlideshowView: NSView {
         tipLabel.translatesAutoresizingMaskIntoConstraints = false
         tipPill.addSubview(tipLabel)
         tipPill.wantsLayer = true
-        tipPill.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.6).cgColor
+        tipPill.layer?.backgroundColor = Style.glass.cgColor
         tipPill.layer?.cornerRadius = 10 * s
         tipPill.layer?.cornerCurve = .continuous
         NSLayoutConstraint.activate([
@@ -1178,7 +1189,7 @@ final class SlideshowView: NSView {
         // (as on the website). Otherwise it fills the screen.
         let imageAspect = CGFloat(image.width) / CGFloat(max(image.height, 1))
         let screenAspect = bounds.width / max(bounds.height, 1)
-        let pans = panorama == nil && screenAspect < 1 && imageAspect > screenAspect * 1.3
+        let pans = !Motion.reduced && panorama == nil && screenAspect < 1 && imageAspect > screenAspect * 1.3
         let width = pans ? min(bounds.height * imageAspect, bounds.width * 3) : bounds.width
         let overflow = width - bounds.width
         let direction: CGFloat = Bool.random() ? 1 : -1
@@ -1221,6 +1232,7 @@ final class SlideshowView: NSView {
         // Across displays: one gentle zoom about the panorama's centre, the
         // same on every screen, so the photo lines up at the seams.
         if panorama != nil { driftEnd = CATransform3DMakeScale(1.05, 1.05, 1) }
+        if Motion.reduced { driftEnd = CATransform3DIdentity }
         let length = Settings.shared.photoSeconds + fade + 1
         if paused {
             // Paused (browsing with the arrow keys): the photo holds still
@@ -1252,7 +1264,7 @@ final class SlideshowView: NSView {
 
         // The credit for the new photo shows briefly, then fades away.
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = credit.alphaValue > 0 ? 0.5 : 0
+            ctx.duration = Motion.time(credit.alphaValue > 0 ? 0.5 : 0)
             credit.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             guard let self else { return }
@@ -1284,6 +1296,7 @@ final class SlideshowView: NSView {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         incoming.opacity = 1
+        if Motion.reduced { return 0 }
 
         var style = Settings.shared.transition
         if Settings.shared.zenMode { style = .crossFade }   // Zen mode: always a slow cross-fade
@@ -1337,7 +1350,8 @@ final class SlideshowView: NSView {
                 let t = CATransition()
                 t.type = .fade
                 t.duration = 0.6
-                layer.add(t, forKey: "refilter")
+                CATransaction.setDisableActions(Motion.reduced)
+                if !Motion.reduced { layer.add(t, forKey: "refilter") }
                 layer.contents = shown
             }
         }
@@ -1346,14 +1360,14 @@ final class SlideshowView: NSView {
     /// The credit text and the dark shade behind it fade together.
     private func setOverlay(visible: Bool, duration: TimeInterval) {
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = duration
+            ctx.duration = Motion.time(duration)
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             credit.animator().alphaValue = visible ? 1 : 0
         }
         let a = CABasicAnimation(keyPath: "opacity")
         a.fromValue = shade.presentation()?.opacity ?? shade.opacity
         a.toValue = visible ? 1 : 0
-        a.duration = duration
+        a.duration = max(Motion.time(duration), 0.01)   // 0 would mean Core Animation's default, 0.25 s
         shade.opacity = visible ? 1 : 0
         shade.add(a, forKey: "opacity")
     }
@@ -1377,7 +1391,7 @@ final class SlideshowView: NSView {
             if current != nil { setOverlay(visible: true, duration: 0.4) }
             credit.setLinksVisible(true, duration: 0.4)
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.4
+                ctx.duration = Motion.time(0.4)
                 chrome.animator().alphaValue = 1
             }
             setNavButtons(visible: true, duration: 0.4)
@@ -1391,7 +1405,7 @@ final class SlideshowView: NSView {
     private func setCorner(visible: Bool, duration: TimeInterval) {
         if visible { corner.isHidden = false }
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = duration
+            ctx.duration = Motion.time(duration)
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             corner.animator().alphaValue = visible ? 1 : 0
         }, completionHandler: { [weak self] in
@@ -1424,7 +1438,7 @@ final class SlideshowView: NSView {
         let canGoBack = owner.shownIndex > 0
         if visible { prevButton.isHidden = false; nextButton.isHidden = false; pauseButton.isHidden = false; closeButton.isHidden = false }
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = duration
+            ctx.duration = Motion.time(duration)
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             prevButton.animator().alphaValue = visible ? (canGoBack ? 1 : 0.35) : 0
             nextButton.animator().alphaValue = visible ? 1 : 0
@@ -1443,13 +1457,13 @@ final class SlideshowView: NSView {
     private func flashHint() {
         guard !controlsActive else { return }
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.4
+            ctx.duration = Motion.time(0.4)
             chrome.animator().alphaValue = 1
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + creditSeconds + 2) { [weak self] in
             guard let self, !self.controlsActive else { return }
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 1.6
+                ctx.duration = Motion.time(1.6)
                 self.chrome.animator().alphaValue = 0
             }
         }
@@ -1522,7 +1536,7 @@ final class SlideshowView: NSView {
         setOverlay(visible: false, duration: duration)
         credit.setLinksVisible(false, duration: duration)
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = duration
+            ctx.duration = Motion.time(duration)
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             chrome.animator().alphaValue = 0
         }
@@ -1611,7 +1625,7 @@ final class SlideshowView: NSView {
         let a = CABasicAnimation(keyPath: "opacity")
         a.fromValue = photoLayer.presentation()?.opacity ?? photoLayer.opacity
         a.toValue = 0
-        a.duration = max(seconds, 0.01)
+        a.duration = max(Motion.time(seconds), 0.01)
         photoLayer.opacity = 0
         photoLayer.add(a, forKey: "sleep")
     }
@@ -1642,9 +1656,9 @@ final class SlideshowView: NSView {
             "Sleeping until \(Bedtime.shared.wakeTimeText)   ·   Space shows photos now   ·   Esc to exit",
             font: .systemFont(ofSize: 13 * s, weight: .regular), alpha: 0.85)
         sleepNoteWork?.cancel()
-        NSAnimationContext.runAnimationGroup { $0.duration = 0.3; sleepPill.animator().alphaValue = 1 }
+        NSAnimationContext.runAnimationGroup { $0.duration = Motion.time(0.3); sleepPill.animator().alphaValue = 1 }
         let w = DispatchWorkItem { [weak self] in
-            NSAnimationContext.runAnimationGroup { $0.duration = 1.2; self?.sleepPill.animator().alphaValue = 0 }
+            NSAnimationContext.runAnimationGroup { $0.duration = Motion.time(1.2); self?.sleepPill.animator().alphaValue = 0 }
             NSCursor.setHiddenUntilMouseMoves(true)
         }
         sleepNoteWork = w
@@ -1727,14 +1741,14 @@ final class SlideshowView: NSView {
         pop.values = [0.8, 1.06, 1.0, 1.0, 0.96]
         pop.keyTimes = [0, 0.12, 0.2, 0.7, 1]
         let group = CAAnimationGroup()
-        group.animations = [fadeAnim, pop]
+        group.animations = Motion.reduced ? [fadeAnim] : [fadeAnim, pop]
         group.duration = 1.4
         badgeLayer.add(group, forKey: "badge")
     }
 
     private func setPausedPill(visible: Bool) {
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = visible ? 0.4 : 0.3
+            ctx.duration = Motion.time(visible ? 0.4 : 0.3)
             pausedPill.animator().alphaValue = visible ? 1 : 0
         }
     }
@@ -1774,7 +1788,7 @@ final class SlideshowView: NSView {
         show.values = [0, 1, 1, 0]
         show.keyTimes = [0, 0.1, 0.8, 1]
         let group = CAAnimationGroup()
-        group.animations = [grow, show]
+        group.animations = Motion.reduced ? [show] : [grow, show]
         group.duration = 1.1
         heartLayer.add(group, forKey: "heart")
     }
@@ -1905,13 +1919,13 @@ final class SlideshowView: NSView {
         saveNoteWork?.cancel()
         saveNote.attributedStringValue = Style.text(text, font: .systemFont(ofSize: 12 * s, weight: .regular), alpha: 0.9)
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.25
+            ctx.duration = Motion.time(0.25)
             saveNotePill.animator().alphaValue = 1
         }
         guard let seconds else { return }
         let w = DispatchWorkItem { [weak self] in
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.6
+                ctx.duration = Motion.time(0.6)
                 self?.saveNotePill.animator().alphaValue = 0
             }
         }
@@ -1943,7 +1957,7 @@ final class SlideshowView: NSView {
         howToPanel = panel
         panel.focusTabs()
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.3
+            ctx.duration = Motion.time(0.3)
             panel.animator().alphaValue = 1
         }
     }
@@ -1975,7 +1989,7 @@ final class SlideshowView: NSView {
         ])
         settingsPanel = panel
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.3
+            ctx.duration = Motion.time(0.3)
             panel.animator().alphaValue = 1
         }
     }
