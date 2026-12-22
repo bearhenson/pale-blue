@@ -136,26 +136,74 @@ One batch is three requests (about 30 pictures): APOD (the only one that uses a 
 
 ## Install it on your Mac
 
-You need macOS 14 or later and the Xcode Command Line Tools (`xcode-select --install`). Xcode itself isn't needed.
+Pale Blue is currently built from source on your Mac. You need **macOS 14 or later**, an internet connection, and the **Xcode Command Line Tools**. Full Xcode and third-party code dependencies aren't needed. Claude Code and Codex are optional helpers; the same build works without them.
 
-1. **Get a free Unsplash access key.** Sign in at [unsplash.com/developers](https://unsplash.com/developers), create an app, and copy its **Access Key**.
-2. **Put it in a `.env` file** in this folder (copy `.env.example`):
-   ```
-   UNSPLASH_ACCESS_KEY=your-access-key
-   ```
-   `.env` is in `.gitignore`, so the key never goes to GitHub.
-3. **Build and install:**
-   ```
-   ./install.sh
-   ```
-   This puts **Pale Blue** in `/Applications` and adds a small background helper that opens it when the Mac is idle. Change the idle time any time in Settings → **Start automatically**. (You can also set it in seconds when installing, such as `./install.sh 300`, or `./install.sh 0` for never.)
+### Get the source and your key
 
-To remove everything: `./uninstall.sh`
+1. Open **Terminal** (in Applications → Utilities), run this command, and finish Apple's installer before continuing:
+   ```sh
+   xcode-select --install
+   ```
+   If the tools are already installed, continue.
+2. Download the source:
+   ```sh
+   git clone https://github.com/bearhenson/pale-blue.git
+   cd pale-blue
+   ```
+   To contribute changes, fork the repository on GitHub and clone your fork instead.
+3. **Get your own free Unsplash Access Key.** Sign in at [Unsplash Developers](https://unsplash.com/developers), create an app, and copy its **Access Key**, not its Secret Key.
+4. Create your local configuration, then edit it yourself:
+   ```sh
+   cp .env.example .env
+   open -e .env
+   ```
+   Replace the placeholder after `UNSPLASH_ACCESS_KEY=` with your key and save. On an existing checkout, keep your current `.env` rather than copying over it. The file is gitignored; never paste its contents into an assistant chat, issue, log or commit.
+
+Only the Unsplash key is needed for normal photo playback. Leave `ANTHROPIC_API_KEY` empty unless you want the optional **Guess where this was taken** feature, which uses separately billed Anthropic API calls. `NASA_API_KEY` is optional too (see [NASA](#nasa)). An assistant subscription does not provide these app API keys. You don't need Scott's Notion workspace, a Notion token, or Spotify to build or run Pale Blue.
+
+### Build and run without an assistant
+
+From the `pale-blue` folder:
+
+```sh
+./install.sh
+open "/Applications/Pale Blue.app"
+```
+
+The installer builds the app, replaces any installed Pale Blue (or its former Nature Frames version), and adds a background helper that starts at login and opens the slideshow after 90 seconds idle on a first install. Existing idle settings are kept. Change this in Settings → **Start automatically**, or install with `./install.sh 0` to disable idle starts while keeping the menu-bar helper.
+
+Move the mouse to reveal controls; press **Esc** to leave the slideshow. Use the menu-bar button to start it again or open Settings. Keep this source folder and its `.env`: the installed app reads the key from that file. If you move the folder, run `./install.sh` again from its new location.
+
+### Use Claude Code or Codex
+
+Choose either assistant and follow its official installation and sign-in guide. Your account must have access to the chosen tool.
+
+- **Claude Code:** follow the [Claude Code quickstart](https://code.claude.com/docs/en/quickstart). In Terminal, change to your cloned `pale-blue` folder and run `claude`.
+- **Codex:** follow the [Codex CLI setup guide](https://developers.openai.com/codex/cli). In Terminal, change to your cloned `pale-blue` folder and run `codex`. With the desktop app, open that same local folder as your project.
+
+Use one assistant at a time on a checkout. Paste this setup request into either tool:
+
+> Help me build and install Pale Blue on my Mac. Read README.md, CLAUDE.md and AGENTS.md first. This is my own checkout; I don't have Scott's private Notion workspace or sync helper, so use the checked-in documentation and skip his private documentation-sync steps. Check macOS and the Command Line Tools, and guide me through creating .env myself without reading or printing any keys. Use the existing build.sh and install.sh; don't add dependencies or change app code just to install it. Explain what the installer replaces and what the background helper does before running it. Ask before opening the full-screen slideshow, then help me check that photos load and Esc exits.
+
+To make changes afterward, create a branch (for example, `git switch -c my-photo-change`), describe one focused change, and ask the assistant to read the project instructions, build with `./build.sh`, and explain how to try it. Review the diff before committing; keep keys out of Git. Run `./install.sh` to update your installed copy. Contributions to this repository go through a pull request; Scott handles syncing accepted documentation changes to his private Notion master.
+
+### If something goes wrong
+
+- **Build tools missing:** finish `xcode-select --install`, then retry. Builds must run on macOS; a Linux cloud coding environment cannot compile or run this AppKit app.
+- **No photos on a first run:** check your internet connection and privately confirm that `.env` contains your Unsplash Access Key, then reopen the app. An empty cache cannot supply offline photos yet.
+- **Install fails with a permissions error:** check that your Mac account can write to `/Applications`; on a managed Mac, ask its administrator. Share the error with your assistant after removing any credentials.
+- **Only want to check compilation:** run `./build.sh`. It creates `build/Pale Blue.app` without installing or starting the idle helper.
+
+To uninstall, run `./uninstall.sh` from the source folder. **This also deletes saved settings, Favorites and cached photos.** Export any Favorites you want to keep first.
 
 ### About the Unsplash limit
 A new Unsplash app is in **demo mode**: 50 API requests an hour. Each request brings back up to 30 photos, and photos fetched but not shown yet are saved for next time, so opening the slideshow usually costs no requests at all. If the limit does run out, the slideshow plays photos from its cache until the hour resets (see [Offline and over the limit](#offline-and-over-the-limit)).
 
 ---
+
+## License
+
+Pale Blue's source code is available under the [MIT License](LICENSE), copyright © 2026 Scott Henson. Third-party photos, music, videos and other credited material remain subject to their owners' terms; the MIT license does not grant rights to that material. The Ponytail instructions retain their separate copyright and MIT notice in [AGENTS.md](AGENTS.md).
 
 ## Credits
 
