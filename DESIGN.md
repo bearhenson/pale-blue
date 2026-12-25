@@ -6,7 +6,7 @@ How Pale Blue looks and behaves on screen. The logo, colours and type for the br
 
 - **The photo comes first.** Text and controls stay hidden except the brief credit on each new photo (about 3 seconds), or while the mouse moves. A click on the photo fades everything away a little faster.
 - **Calm, never busy.** Slow drift, gentle transitions, nothing that blinks or bounces. Zen mode slows it all further.
-- **One look for every control.** Round, frosted "pill" buttons: a dark see-through fill (black at about 28% opacity, 45% on hover) with a thin white edge, a white SF Symbol, and a pointing-hand cursor. Text labels use the same pill shape.
+- **One look for every control.** Round, frosted "pill" buttons: a dark see-through fill (black at 62%, as on the website, and 75% on hover) with a thin white edge, a white SF Symbol, and a pointing-hand cursor. Text labels use the same pill shape.
 - **Every photo is credited.** The photographer's name and links to Unsplash (or NASA's credit) are always part of the credit, as the Unsplash guidelines ask.
 - **Plain words.** Labels say what happens ("Play it outside Zen mode too", "Show them again"), and tooltips give the keyboard shortcut.
 
@@ -59,6 +59,7 @@ Every tab keeps the same height, so the panel doesn't jump when switching. Done 
 - Transitions: Cross-fade (2 s), Fade to Black, Slide, Push or Zoom; Zen mode always uses a 4-second cross-fade. Going back with ← makes Slide and Push come from the left.
 - Controls fade in over 0.4 s and out over 1.6 s (0.7 s after a click on the photo).
 - Badges pop in, hold about a second, and fade.
+- With the Mac's **Reduce motion** on, as on the website: photos hold still and change at once, and the controls, credit and panels appear and go without fading. The Pause badge and the double-click heart fade without growing. The ring around Pause still fills. It is read each time something moves, so a change applies from the next photo.
 
 ## Type and colour
 
