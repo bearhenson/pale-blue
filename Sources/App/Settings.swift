@@ -374,6 +374,13 @@ enum Filters {
         return context.createCGImage(out.cropped(to: extent), from: extent) ?? image
     }
 
+    /// The same for a small picture, such as the credit's map.
+    static func apply(_ filter: PhotoFilter, to image: NSImage) -> NSImage {
+        guard filter != .original,
+              let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return image }
+        return NSImage(cgImage: apply(filter, to: cg), size: image.size)
+    }
+
     private static func vignette(_ img: CIImage, _ extent: CGRect, _ intensity: Double) -> CIImage {
         img.applyingFilter("CIVignetteEffect", parameters: [
             kCIInputCenterKey: CIVector(x: extent.midX, y: extent.midY),
