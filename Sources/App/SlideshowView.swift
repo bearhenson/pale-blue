@@ -364,6 +364,41 @@ final class CreditView: NSView {
     /// on the next photo's credit.
     private var shownID: String?
 
+    private func showTags(for photo: UPhoto, in row: NSStackView, message: String = "Show tags") {
+        row.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let tagSize = max(11, tagSizecale)
+        if let titles = Unsplash.shared.cachedTags(for: photo) {
+            if titles.isEmpty {
+                row.addArrangedSubview(Style.label(Style.text("No tags provided", font: .systemFont(ofSize: tagSize))))
+            }
+            for title in titles {
+                guard let url = Unsplash.tagURL(title) else { continue }
+                let button = PillButton(title: title, size: tagSize, accessibility: "See \(title) photos on Unsplash")
+                button.action = { [weak self] in self?.onOpen?(url) }
+                row.addArrangedSubview(button)
+            }
+            return
+        }
+        let button = PillButton(title: message, size: tagSize, accessibility: message, arrow: false)
+        button.setAccessibilityRole(.button)
+        button.action = { [weak self, weak row] in
+            guard let self, let row else { return }
+            row.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            row.addArrangedSubview(Style.label(Style.text("Loading tags…", font: .systemFont(ofSize: tagSize))))
+            Unsplash.shared.photoTags(photo) { [weak self, weak row] result in
+                guard let self, let row, self.shownID == photo.id else { return }
+                let message: String
+                switch result {
+                case .success: message = "Show tags"
+                case .failure(.rateLimited): message = "Tags busy · Try again later"
+                case .failure: message = "Tags unavailable · Try again"
+                }
+                self.showTags(for: photo, in: row, message: message)
+            }
+        }
+        row.addArrangedSubview(button)
+    }
+
     func show(_ photo: UPhoto) {
         shownID = photo.id
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -403,6 +438,17 @@ final class CreditView: NSView {
                 stack.insertArrangedSubview(l, at: 2)
                 stack.setCustomSpacing(8 * s, after: l)
             }
+        }
+
+        if !photo.isNASA {
+            let tags = NSStackView()
+            tags.spacing = 8 * s
+            tags.distribution = .fillProportionally
+            tags.widthAnchor.constraint(lessThanOrEqualToConstant: 680 * s).isActive = true
+            showTags(for: photo, in: tags)
+            stack.addArrangedSubview(tags)
+            stack.setCustomSpacing(8 * s, after: lastLine)
+            lastLine = tags
         }
 
         // Where it was taken, opening Google Maps (shown with the credit).

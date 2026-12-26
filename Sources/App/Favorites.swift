@@ -138,6 +138,7 @@ final class Favorites {
             "raw": raw, "page": page, "name": name, "username": username, "profile": profile,
         ]
         if let about = UPhoto(j)?.aboutText { p["about"] = about }
+        if let photo = UPhoto(j), !photo.isNASA, let tags = Unsplash.shared.cachedTags(for: photo) { p["tags"] = tags }
         if (j["source"] as? String) == "nasa" {
             // NASA's own images: where they came from, for the credit.
             p["source"] = "nasa"
@@ -176,6 +177,7 @@ final class Favorites {
             "user": ["name": name, "username": username, "links": ["html": profile]],
         ]
         if let about = p["about"] as? String { j["description"] = about }
+        if let tags = p["tags"] as? [String] { j["tags"] = tags.prefix(3).map { ["title": $0] } }
         if let l = p["location"] as? [String: Any], let place = l["name"] as? String {
             var loc: [String: Any] = ["name": place]
             if let lat = l["lat"] as? Double, let lng = l["lng"] as? Double {
