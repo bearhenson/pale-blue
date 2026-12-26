@@ -366,7 +366,7 @@ final class CreditView: NSView {
 
     private func showTags(for photo: UPhoto, in row: NSStackView, message: String = "Show tags") {
         row.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let tagSize = max(11, tagSizecale)
+        let tagSize = max(11, 13 * scale)
         if let titles = Unsplash.shared.cachedTags(for: photo) {
             if titles.isEmpty {
                 row.addArrangedSubview(Style.label(Style.text("No tags provided", font: .systemFont(ofSize: tagSize))))
