@@ -56,3 +56,7 @@ Built and installed from source with `./install.sh`; not distributed. Sharing it
 ## Related projects
 
 Pale Blue · Web is the website version, with its own code in `bearhenson/pale-blue-web`. The two share an Unsplash key and its hourly limit, the Favorites file format, and a parity section in their roadmaps.
+
+## On-demand tag details
+
+Unsplash.photoTags calls GET /photos/{id} only after Show tags. It coalesces requests for the same photo and stores up to 100 successful first-three tag lists in UserDefaults under UnsplashPhotoTags, including empty answers. It skips a new request below 10 hourly requests remaining. CreditView ignores replies for a different displayed photo; Favorites portable data carries known tags. NASA is excluded.

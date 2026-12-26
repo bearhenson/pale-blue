@@ -108,6 +108,12 @@ struct UPhoto {
 
     var aspect: Double { height > 0 ? width / height : 1.5 }
 
+    var tags: [String]? {
+        guard let tags = json["tags"] as? [[String: Any]] else { return nil }
+        return Array(tags.compactMap { ($0["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }.prefix(3))
+    }
+
     /// Image URL sized for the screen: wide enough to fill `target` pixels
     /// (with room for the slow zoom), never larger than needed.
     func imageURL(filling target: CGSize) -> URL? {
@@ -136,12 +142,51 @@ final class Unsplash {
     static let shared = Unsplash()
     private let api = "https://api.unsplash.com"
     private(set) var remaining: Int?
-    private let session: URLSession = {
+    private var tagCache = UserDefaults.standard.dictionary(forKey: "UnsplashPhotoTags") as? [String: [String]] ?? [:]
+    private var tagRequests: [String: [(Result<[String], UnsplashError>) -> Void]] = [:]
+
+    func cachedTags(for photo: UPhoto) -> [String]? { photo.tags ?? tagCache[photo.id] }
+
+    static func tagURL(_ tag: String) -> URL? {
+        let slug = tag.lowercased().replacingOccurrences(of: " ", with: "-")
+            .addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_")))
+        return slug.flatMap { withUTM("https://unsplash.com/s/photos/\($0)") }
+    }
+
+    /// Only called by Show tags; random-photo batches don't include tags.
+    func photoTags(_ photo: UPhoto, done: @escaping (Result<[String], UnsplashError>) -> Void) {
+        if let tags = cachedTags(for: photo) { return done(.success(tags)) }
+        guard !photo.isNASA, photo.id.range(of: "^[A-Za-z0-9_-]{1,32}$", options: .regularExpression) != nil
+        else { return done(.failure(.network("Invalid Unsplash photo"))) }
+        if tagRequests[photo.id] != nil { tagRequests[photo.id]?.append(done); return }
+        if let remaining, remaining < 10 { return done(.failure(.rateLimited)) }
+        tagRequests[photo.id] = [done]
+        get("/photos/\(photo.id)", []) { [weak self] result in
+            guard let self else { return }
+            let tags: Result<[String], UnsplashError> = result.flatMap { json in
+                guard let j = json as? [String: Any], let fetched = UPhoto(j), let tags = fetched.tags
+                else { return .failure(.network("Tags weren't available")) }
+                return .success(tags)
+            }
+            if case .success(let titles) = tags {
+                if self.tagCache.count >= 100, let evicted = self.tagCache.keys.first { self.tagCache.removeValue(forKey: evicted) }
+                self.tagCache[photo.id] = titles
+                UserDefaults.standard.set(self.tagCache, forKey: "UnsplashPhotoTags")
+            }
+            let callbacks = self.tagRequests.removeValue(forKey: photo.id) ?? []
+            callbacks.forEach { $0(tags) }
+        }
+    }
+    private let session: URLSession
+
+    init(session: URLSession = {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 30
         c.urlCache = URLCache(memoryCapacity: 8 << 20, diskCapacity: 0)
         return URLSession(configuration: c)
-    }()
+    }()) {
+        self.session = session
+    }
 
     static let utm = "utm_source=nature_frames&utm_medium=referral"
 

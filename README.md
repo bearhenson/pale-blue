@@ -16,6 +16,8 @@ Photos come fresh from Unsplash. If Unsplash can't be reached, or its hourly req
 
 ### The slideshow
 
+- **Explore photo tags.** Click **Show tags** to load an Unsplash photo's first three tags, then click a tag to browse that subject on Unsplash. Results are cached, including photos without tags. Nothing is fetched until you ask; a busy allowance or failed connection offers a retry.
+
 - **Photographer descriptions.** Unsplash photos show the photographer's description below the title when provided, unless it repeats the title. It uses the existing photo batches, adds no API requests, and travels with Favorites exports and imports. Long descriptions show up to three lines; the photo link opens the full text on Unsplash.
 - **Full-screen photos on every display**, each screen showing a different photo, or **one photo spread across all of them** as a panorama (Settings › Several displays). In panorama mode the main display picks the photos and shows the credit, ← → and Space work from any screen, and Slide and Push become a cross-fade so the photo stays lined up at the seams.
 - **A slow drift** on each photo, and a **transition** of your choice between them. The drift is **smart**: it zooms in gently on the photo's subject (the bird, the peak, the lighthouse), found on the Mac by Apple's Vision, so nothing is sent anywhere. When nothing stands out, it drifts toward a random point as before.
