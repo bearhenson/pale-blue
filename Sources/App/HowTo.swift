@@ -23,6 +23,7 @@ final class HowToPanel: NSVisualEffectView {
         (["chevron.left", "chevron.right"], "Previous or next", " photo"),
         (["pause.fill"], "Pause or play", ". The ring fills up until the next photo."),
         (["gearshape"], "Settings", ": categories, time on each photo, Zen mode and sound, clock, weather and more"),
+        (["speaker.wave.2"], "Mute or unmute", " sound, including Spotify music started by Pale Blue. Your chosen sound and volume stay the same."),
         (["arrow.down.to.line"], "Save", " the photo to Downloads, with a note that credits the photographer"),
         (["heart"], "Favorites", ": keep a photo you love (choose ♥ Favorites in Settings to see them)"),
         (["hand.thumbsdown"], "Not for me", ": never show this photo, or anyone's by this photographer, again"),

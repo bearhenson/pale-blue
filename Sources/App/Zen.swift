@@ -83,6 +83,9 @@ final class ZenAudio {
 
     private init() {
         let nc = NotificationCenter.default
+        nc.addObserver(forName: Settings.muteChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.engine?.mainMixerNode.outputVolume = Settings.shared.soundMuted ? 0 : 1
+        }
         nc.addObserver(forName: Zen.changed, object: nil, queue: .main) { [weak self] _ in self?.update() }
         nc.addObserver(forName: Bedtime.changed, object: nil, queue: .main) { [weak self] _ in self?.update() }
     }
@@ -116,6 +119,7 @@ final class ZenAudio {
         }
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: format)
+        engine.mainMixerNode.outputVolume = Settings.shared.soundMuted ? 0 : 1
         do {
             try engine.start()
         } catch {

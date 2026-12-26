@@ -66,6 +66,12 @@ final class Settings {
     static let topicsChanged = Notification.Name("NatureFramesTopicsChanged")
     static let filterChanged = Notification.Name("NatureFramesFilterChanged")
     static let clockChanged = Notification.Name("NatureFramesClockChanged")
+    static let muteChanged = Notification.Name("NatureFramesMuteChanged")
+
+    var soundMuted: Bool {
+        get { d.bool(forKey: "SoundMuted") }
+        set { d.set(newValue, forKey: "SoundMuted"); post(Self.muteChanged) }
+    }
 
     static let defaultTopics = ["nature", "animals"]
     private let d = UserDefaults.standard

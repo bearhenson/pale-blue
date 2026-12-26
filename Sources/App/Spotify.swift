@@ -52,6 +52,7 @@ final class Spotify {
 
     private init() {
         let nc = NotificationCenter.default
+        nc.addObserver(forName: Settings.muteChanged, object: nil, queue: .main) { [weak self] _ in self?.applyMute() }
         nc.addObserver(forName: Self.changed, object: nil, queue: .main) { [weak self] _ in self?.update(chosen: true) }
         nc.addObserver(forName: Zen.changed, object: nil, queue: .main) { [weak self] _ in self?.update() }
         nc.addObserver(forName: Bedtime.changed, object: nil, queue: .main) { [weak self] _ in self?.update() }
@@ -85,6 +86,7 @@ final class Spotify {
             pauseNow()
             return
         }
+        guard !Settings.shared.soundMuted else { return }
         guard Self.installed else { return report("Spotify isn't installed on this Mac") }
         let checkFirst = current == nil && !chosen
         current = want
@@ -103,6 +105,11 @@ final class Spotify {
                 // Your own music is playing: leave it be.
                 return DispatchQueue.main.async { self.leaveAlone = true; self.current = nil }
             }
+            let shouldPlay = DispatchQueue.main.sync {
+                if self.current == want, Settings.shared.soundMuted { self.current = nil }
+                return self.current == want
+            }
+            guard shouldPlay else { return }
             let result = self.run(Self.playScript, args: [want, shuffle ? "1" : "0"])
             DispatchQueue.main.async {
                 guard self.current == want else { return }
@@ -119,6 +126,18 @@ final class Spotify {
         current = nil
         guard running else { return }
         _ = run(Self.pauseScript)
+    }
+
+    private func applyMute() {
+        if Settings.shared.soundMuted {
+            if current != nil { pauseNow() }
+        } else if current != nil, current == wanted, running {
+            queue.async { [weak self] in
+                _ = self?.run("tell application id \"com.spotify.client\" to play")
+            }
+        } else {
+            update()
+        }
     }
 
     /// Shuffle switched in Settings: tell Spotify now, if ours is playing.

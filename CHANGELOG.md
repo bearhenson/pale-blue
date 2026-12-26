@@ -12,6 +12,7 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 ## 2026-12-26
 
 ### Added
+- A speaker button below Settings mutes or unmutes sound in one click, including Spotify music started by Pale Blue, and shows and fades with the other controls.
 - The photo filter also applies to the small satellite map in the credit, so Ansel Adams shows the map in stark black and white too.
 
 ## 2026-12-22

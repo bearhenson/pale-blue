@@ -74,3 +74,9 @@ The two share this design: the same controls in the same places, the same Settin
 ## Design verification
 
 The AppKit guide moves About and Credits under **?** to match the website. The app builds, and an isolated AppKit check rendered all three tabs at 1280 × 800 and 640 × 420, confirmed that the active page can scroll, and exercised Done. The Credits check confirmed the four collaborator links and their URL callbacks. Review the native slideshow entry point, both reading tabs, the Sagan player and its full-screen return, then confirm Escape returns to the slideshow. VoiceOver and external video playback require a live Mac session.
+
+## Mute and unmute
+
+The speaker button sits directly below Settings, using the same round glass button, spacing, hover treatment and shared show/hide animation. The icon changes between a speaker with waves and a crossed-out speaker; its accessible name and hover tip say Mute sound or Unmute sound. The guide explains it. Muting is remembered without changing the selected sound or volume. The setting is shared across all displays. Zen sound is silenced at the app mixer; Spotify music started by Pale Blue pauses and resumes at its current position. Music Pale Blue left alone stays untouched.
+
+Verification (2026-12-26): the production app builds. An isolated AppKit self-check rendered the actual slideshow controls at 1280 × 800 and checked bounds at 800 × 600, toggled mute from either of two views, confirmed synchronized accessible labels and unchanged sound/volume, and verified that mute and Settings fade together. The rendered toolbar was inspected. This check used a black photo stage without starting the feed. Live Spotify playback, VoiceOver and listening on physical audio hardware remain unverified.

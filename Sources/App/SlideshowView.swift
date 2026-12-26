@@ -597,6 +597,7 @@ final class SlideshowView: NSView {
     private let credit: CreditView
     private let chrome = NSStackView()
     private let gear: PillButton
+    private let muteButton: PillButton
     /// ? : How to use Pale Blue (HowToPanel), above the gear.
     private let helpButton: PillButton
     private let saveButton: PillButton
@@ -704,6 +705,7 @@ final class SlideshowView: NSView {
         s = max(0.35, min(frame.height / 1000, 2))
         credit = CreditView(frame: NSRect(origin: .zero, size: frame.size))
         gear = PillButton(symbol: "gearshape", size: 14 * s, accessibility: "Settings")
+        muteButton = PillButton(symbol: "speaker.wave.2", size: 14 * s, accessibility: "Mute sound")
         helpButton = PillButton(symbol: "questionmark", size: 14 * s, accessibility: "How to use Pale Blue")
         saveButton = PillButton(symbol: "arrow.down.to.line", size: 14 * s,
                                 accessibility: "Save this photo to Downloads")
@@ -768,6 +770,11 @@ final class SlideshowView: NSView {
         saveNotePill.alphaValue = 0
         gear.action = { [weak self] in self?.toggleSettings() }
         gear.tip = HowToPanel.tip("gearshape")
+        muteButton.action = { [weak self] in
+            Settings.shared.soundMuted.toggle()
+            self?.activateControls()
+        }
+        updateMuteButton()
         helpButton.action = { [weak self] in self?.toggleHowTo() }
         helpButton.tip = "How to use Pale Blue: a short guide to what each button and key does (?)"
         saveButton.action = { [weak self] in self?.saveCurrent() }
@@ -789,6 +796,7 @@ final class SlideshowView: NSView {
         chrome.spacing = 12 * s
         chrome.addArrangedSubview(topRow)
         chrome.addArrangedSubview(gear)
+        chrome.addArrangedSubview(muteButton)
         chrome.addArrangedSubview(saveRow)
         chrome.addArrangedSubview(heartButton)
         notForMeButton.action = { [weak self] in self?.toggleNotForMe() }
@@ -835,7 +843,7 @@ final class SlideshowView: NSView {
         ])
         tipPill.isHidden = true
         addSubview(tipPill)
-        for b in [gear, helpButton, saveButton, heartButton, notForMeButton, pauseButton, prevButton, nextButton, closeButton] {
+        for b in [gear, muteButton, helpButton, saveButton, heartButton, notForMeButton, pauseButton, prevButton, nextButton, closeButton] {
             b.onHover = { [weak self] b, on in self?.hoverTip(b, b.tip, on) }
         }
         hoverWatches = [
@@ -953,6 +961,9 @@ final class SlideshowView: NSView {
         nc.addObserver(forName: Settings.clockChanged, object: nil, queue: .main) { [weak self] _ in
             self?.updateClock()
             self?.flashCorner()   // fading turned on or off, or a new time
+        }
+        nc.addObserver(forName: Settings.muteChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.updateMuteButton()
         }
         nc.addObserver(forName: Settings.topicsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.switchCategories()
@@ -1734,6 +1745,13 @@ final class SlideshowView: NSView {
 
     private func updatePauseButton() {
         pauseButton.setSymbol(paused ? "play.fill" : "pause.fill", accessibility: paused ? "Play" : "Pause")
+    }
+
+    private func updateMuteButton() {
+        let muted = Settings.shared.soundMuted
+        let label = muted ? "Unmute sound" : "Mute sound"
+        muteButton.setSymbol(muted ? "speaker.slash" : "speaker.wave.2", accessibility: label)
+        muteButton.tip = label
     }
 
     /// The badge in the middle of the screen: pops in, then fades away.

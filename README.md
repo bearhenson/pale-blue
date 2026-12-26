@@ -12,6 +12,8 @@ Photos come fresh from Unsplash. If Unsplash can't be reached, or its hourly req
 
 ## Features
 
+- **One-click mute and unmute:** the speaker button below Settings shows and fades with the other controls. It silences the calming sound and pauses Spotify music started by Pale Blue; unmute resumes it. Your chosen sound and volume stay the same, and the mute choice is remembered.
+
 ### The slideshow
 - **Full-screen photos on every display**, each screen showing a different photo, or **one photo spread across all of them** as a panorama (Settings › Several displays). In panorama mode the main display picks the photos and shows the credit, ← → and Space work from any screen, and Slide and Push become a cross-fade so the photo stays lined up at the seams.
 - **A slow drift** on each photo, and a **transition** of your choice between them. The drift is **smart**: it zooms in gently on the photo's subject (the bird, the peak, the lighthouse), found on the Mac by Apple's Vision, so nothing is sent anywhere. When nothing stands out, it drifts toward a random point as before.
