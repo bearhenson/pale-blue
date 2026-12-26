@@ -12,6 +12,7 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 ## 2026-12-26
 
 ### Added
+- Unsplash photos show the photographer's description below the title when available, without extra API requests; descriptions carry across Mac and web Favorites files.
 - A speaker button below Settings mutes or unmutes sound in one click, including Spotify music started by Pale Blue, and shows and fades with the other controls.
 - The photo filter also applies to the small satellite map in the credit, so Ansel Adams shows the map in stark black and white too.
 
