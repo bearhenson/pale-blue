@@ -373,10 +373,14 @@ extension UPhoto {
         return "Image: \(photographer) · \(source)"
     }
 
-    /// A sentence or two on what the picture shows (NASA only).
+    /// The photographer's description, or NASA's short explanation.
     var aboutText: String? {
-        guard isNASA else { return nil }
-        return (json["nasa_about"] as? String) ?? NASA.summary(json["description"] as? String)
+        if isNASA {
+            return (json["nasa_about"] as? String) ?? NASA.summary(json["description"] as? String)
+        }
+        guard let text = (json["description"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty, text.caseInsensitiveCompare(title) != .orderedSame else { return nil }
+        return text
     }
 
     /// Wikipedia's search for what the picture shows (NASA only); it goes

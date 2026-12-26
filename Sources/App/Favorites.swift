@@ -137,6 +137,7 @@ final class Favorites {
             "color": (j["color"] as? String) ?? "#222", "w": (j["width"] as? Double) ?? 3, "h": (j["height"] as? Double) ?? 2,
             "raw": raw, "page": page, "name": name, "username": username, "profile": profile,
         ]
+        if let about = UPhoto(j)?.aboutText { p["about"] = about }
         if (j["source"] as? String) == "nasa" {
             // NASA's own images: where they came from, for the credit.
             p["source"] = "nasa"
@@ -174,6 +175,7 @@ final class Favorites {
             "links": ["html": page, "download_location": "https://api.unsplash.com/photos/\(id)/download"],
             "user": ["name": name, "username": username, "links": ["html": profile]],
         ]
+        if let about = p["about"] as? String { j["description"] = about }
         if let l = p["location"] as? [String: Any], let place = l["name"] as? String {
             var loc: [String: Any] = ["name": place]
             if let lat = l["lat"] as? Double, let lng = l["lng"] as? Double {

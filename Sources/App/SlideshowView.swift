@@ -387,8 +387,7 @@ final class CreditView: NSView {
         stack.addArrangedSubview(byline)
         stack.setCustomSpacing(10 * s, after: kicker)
         var lastLine: NSView = byline
-        // NASA: a sentence or two on what the picture shows (deep-space
-        // pictures aren't obvious).
+        // Keep Unsplash's description directly below its title.
         if let about = photo.aboutText {
             let l = NSTextField(wrappingLabelWithString: "")
             l.attributedStringValue = Style.text(about, font: .systemFont(ofSize: 15 * s, weight: .regular), alpha: 0.85)
@@ -396,9 +395,14 @@ final class CreditView: NSView {
             l.lineBreakMode = .byTruncatingTail
             l.preferredMaxLayoutWidth = 680 * s
             l.isSelectable = false
-            stack.addArrangedSubview(l)
-            stack.setCustomSpacing(8 * s, after: byline)
-            lastLine = l
+            if photo.isNASA {
+                stack.addArrangedSubview(l)
+                stack.setCustomSpacing(8 * s, after: byline)
+                lastLine = l
+            } else {
+                stack.insertArrangedSubview(l, at: 2)
+                stack.setCustomSpacing(8 * s, after: l)
+            }
         }
 
         // Where it was taken, opening Google Maps (shown with the credit).
