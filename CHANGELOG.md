@@ -9,6 +9,11 @@ Changes people can see, newest first. Pale Blue is built from `main` with no ver
 - Mac source-install instructions for Claude Code and Codex, with a setup prompt, key handling, troubleshooting and contributor guidance.
 - MIT license for Pale Blue's source code, credited to Scott Henson; third-party material keeps its own terms.
 
+## 2026-12-26
+
+### Added
+- The photo filter also applies to the small satellite map in the credit, so Ansel Adams shows the map in stark black and white too.
+
 ## 2026-12-22
 
 ### Added

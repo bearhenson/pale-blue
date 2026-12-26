@@ -349,6 +349,17 @@ final class CreditView: NSView {
         return hit
     }
 
+    // The map, and its picture before the filter.
+    private weak var mapView: NSImageView?
+    private var mapImage: NSImage?
+
+    /// The map follows a new filter with the photo.
+    func refilterMap(with fade: CATransition) {
+        guard let mapView, let mapImage else { return }
+        if !Motion.reduced { mapView.layer?.add(fade, forKey: "refilter") }
+        mapView.image = Filters.apply(Settings.shared.filter, to: mapImage)
+    }
+
     /// The photo the credit is for, so a map that arrives late isn't shown
     /// on the next photo's credit.
     private var shownID: String?
@@ -497,7 +508,9 @@ final class CreditView: NSView {
                     WorldCard.map(latitude: lat, longitude: lng, size: mapSize,
                                   scale: scale) { [weak self, weak map] image in
                         guard let self, let map, let image, self.shownID == id else { return }
-                        map.image = image
+                        self.mapView = map
+                        self.mapImage = image
+                        map.image = Filters.apply(Settings.shared.filter, to: image)
                         map.alphaValue = 0
                         map.isHidden = false
                         NSAnimationContext.runAnimationGroup { $0.duration = Motion.time(0.5); map.animator().alphaValue = 1 }
@@ -1353,6 +1366,7 @@ final class SlideshowView: NSView {
                 CATransaction.setDisableActions(Motion.reduced)
                 if !Motion.reduced { layer.add(t, forKey: "refilter") }
                 layer.contents = shown
+                self.credit.refilterMap(with: t)
             }
         }
     }
